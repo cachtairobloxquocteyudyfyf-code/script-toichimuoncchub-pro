@@ -1,0 +1,869 @@
+--[[
+    toichimuoncc chat bot
+    - Massive non-repeating dumb & derpy nonsense English lines across all modes
+    - Includes full custom emote list with automatic deduplication & anti-repeat
+    - Smart Q&A toggle, 3s auto chat loop, near-player chat, auto-greet & auto-cleanup
+]]
+
+local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- ============================================================================
+-- 1. CONFIG & STATE (toichimuoncc chat bot)
+-- ============================================================================
+local Config = {
+    ScriptName = "toichimuoncc chat bot",
+    SmartQaEnabled = true,         -- ON/OFF: smart answers when someone asks a question
+    ReplyOnChatEnabled = false,    -- ON/OFF: derpy chat when someone talks/mentions you
+    ReplyWhenCloseEnabled = true,  -- Also detect chat if the speaker is standing nearby
+    ReplyCloseRadius = 15,
+    ReplyCooldown = 3.5,
+
+    NearPlayerChatEnabled = false, -- ON/OFF: chat when another player gets close
+    NearPlayerRadius = 10,
+    NearPlayerCooldown = 5.0,
+
+    AutoChatEnabled = false,       -- ON/OFF: 3-second auto chat loop
+    AutoGreetEnabled = false,
+    ChatInterval = 3.0,            -- 3-second auto chat interval
+    MinChatDelay = 2.6,            -- Minimum gap between sent messages
+    GreetCooldown = 5.0,
+    EmoteChance = 1.0,             -- 100% emote attachment chance
+    MinEmotesPerMsg = 1,
+    MaxEmotesPerMsg = 3,
+    HistoryMemorySize = 24,        -- Remember recent lines to prevent repeats
+
+    RawEmoteString = "👿😭🙏👎♥️🤣😑👍🥀🍎😅🧊🔵🙂‍↕️🥵🌹🔥🍊🦖🐰😂🐲🍊🐰😰🥶😐🏅🎉🎉😨😘😀😆😄🤣😀😁😆😄😍🤩🥰😚😗😍😭😚😗😗🥰😘😭🙂‍↔️🫠🥹🥳😛☺️😋😏🙂‍↕️🥹🤩🙂😗😚🤩😊😔☺️☺️😋🙂‍↔️😝😋🤐😜☺️😑😌🥹🙂😌😋😏☺️🤤😝😬😶‍🌫️😱🫪😝😬🤫😐🫣🥱🤔😶🫥😶🤔😶🤐🤫😐😠🙄🤨😮‍💨🫣😒😡🙄🤗🥱🫣🥱🫢🧐😡🙄🤬😒😡😥☹️🙁😟😳🫤😓😤😓🫤😢😨😕😰😯😮😣😳😧😳😨😮😯😧😲😧😦😮😵😦😵‍💫🥴😩🤒😵‍💫🥴🫨😩😖🫨😣😫😵‍💫😖😖😫😫😣🫩🤢🥴😴😪🥶🫩🥵🤮🤢🥵😷🤧🤑🤠🤕🤮🥴😴🥴😷🥸💩🤓👿👻🤓💩🥸💩😎😈😈💩🤒🤥🤒😇🤠🤓⛄🤖☃️👺💀👽🤖👺👺👹👹😸👾😺🌜🌚🌛🌚🌛🌚🌛🌞🌞🌝😹😻😼😼😽😾😹🙈😿😼🙀🙀😼🙀😹😾🙉⚡✨🙊⚡🙉⭐🕳️💫💯🫯💤🙉🕳️💨💢💯💥🫯✨💢🌟💢💤💚💙💘🖤🩷🩵🖤💛🎊🤍❤️🤍🧡💯🎉🖤💯🎊♥️💗♥️👥❤️‍🔥💌❤️‍🔥🩵🤎🤍💝🤍💟💞🫁❤️‍🩹🫀💓🫂🤎🩷🤍🖤🩷🩶🩷🧡🩷🤍💗💋💔💔💖💔💌💞💌🫂💞👤💗🫦💦🫦🦻🦿🦿🦶🦿🫁👣👄💦👄💔👤💔👥🫂❤️‍🔥👤💔👤👣🦿👀🦶👄❤️‍🔥🦻🦿👀🦿🦿🦴👣🩸👅🫆👐🧠👏👍👏👃🦻🦻🦿🫶🦶👍🙌🫱👍🫱🤜🖐️🖖🤚🫲🤏🤙🖖🤚🫲👊🤛👍👏🦾🦿🦻🫱🫶🫱🖖🖐️🤚👌✍️☝️✍️👆🤳🤳💅🫵👈✌️✌️🤞🫸👋🫸🤜✊🤲👎🫱🫳🖖👎👍👐🦻💪🦶🤲🫶🫱👎🫱👂🦵🦻👐🖖🖐️🖖🖐️🤏👇👇💅🤌👈✋👋👋💅🤷💅🙅💅🤷🧖🧏🤦🙇🙅💁🛌💁🏃🚶🤸🧎",
+    Emotes = {},
+
+    -- 40 derpy auto-chat lines
+    Messages = {
+        "i tried to open a closed door by staring at it really hard",
+        "my two braincells just bumped into each other and both fell asleep",
+        "why is the water wet again someone should fix that",
+        "i ate a thought and now my stomach is confused",
+        "forgot which way left is so i spun around till i got dizzy",
+        "i typed a smart sentence in my head then forgot the first word",
+        "looking for my glasses while they are sitting on my face",
+        "my legs are walking but my soul went to get snacks",
+        "i pressed jump and expected to fly like a brick",
+        "why does 1 plus 1 feel like a hard test right now",
+        "my brain just played dial up internet noises inside my ear",
+        "i tried to put my shoes on my hands and wondered why it felt weird",
+        "currently arguing with a shadow because it copied my movement",
+        "i blinked too long and forgot what century i am in",
+        "why are clouds just floating cotton candy that rains",
+        "i dropped a spoon and my whole iq fell with it",
+        "my head feels like a microwave with one button stuck",
+        "i walked into a room and immediately forgot why i came in",
+        "someone stole my last braincell and left a receipt",
+        "trying to remember if i am awake or just a dream npc",
+        "my keyboard is typing but my fingers are just guessing",
+        "i tried to high five myself and missed both hands",
+        "why does gravity pull things down instead of sideways",
+        "my mind is currently out for lunch with no return time",
+        "i stared at a wall and lost an argument with it",
+        "i forgot how to swallow my own spit for two seconds",
+        "my brain just hit refresh and turned into a potato",
+        "i waved at someone who was waving behind me and now i live in shame",
+        "why is there air in my lungs instead of cool juice",
+        "i tried to think of a joke and the joke was me",
+        "my last working neuron just clocked out early",
+        "i put my phone in my pocket and asked where my phone went",
+        "why do penguins have knees that you cannot even see",
+        "my character is standing still but my brain is running in circles",
+        "i tried to spell banana and gave up after banan",
+        "a mosquito bit me and now i feel like a side character",
+        "i sneezed so hard my soul almost left the server",
+        "why is soup not a drink even though it is liquid",
+        "my head is 90 percent air and 10 percent confusion",
+        "i forgot what i was gonna say right in the middle of forgetting"
+    },
+
+    -- 22 derpy near-player lines
+    NearPlayerMessages = {
+        "why are you standing right there did you lose your map",
+        "i blinked and suddenly a whole guy appeared in my face",
+        "are you a ghost or do you just walk without making noise",
+        "please do not breathe on my character he is sensitive",
+        "i have zero thoughts in stock right now sorry",
+        "bro walked up to me like i know what i am doing",
+        "did you spawn on top of my personal bubble on purpose",
+        "why are you sniffing my pixels like i am made of cheese",
+        "alert a human has entered my low battery zone",
+        "i thought you were a tree until you moved",
+        "why are you standing so close my brain is overheating",
+        "do you have a quest for me or are you just staring",
+        "bro came over to inspect my empty head",
+        "please step back two inches my wifi is fragile",
+        "why are we touching elbows in a giant map",
+        "did you come to tell me i forgot to wear a hat",
+        "my character got startled and forgot how to blink",
+        "you look like someone who also has no idea what is happening",
+        "why are you hovering near me like a confused bee",
+        "i am not a statue although i act like one often",
+        "bro arrived uninvited to my one braincell party",
+        "why are you right next to me did your autopilot fail"
+    },
+
+    -- 26 derpy reply lines when talked to / mentioned
+    ChatterReplyMessages = {
+        "huh %s say that again slower my head is empty",
+        "what %s my brain just did a blue screen in my skull",
+        "no idea %s i thought you were talking to a rock",
+        "uhh %s i nodded like i understood even though i did not",
+        "wait %s what is my name again i forgot",
+        "idk %s i only know how to stand here and look confused",
+        "sure %s i agree with whatever that was maybe",
+        "why %s who told you i had common sense",
+        "sorry %s my brain went to go touch grass",
+        "huh %s i heard words but zero meaning arrived",
+        "bro %s you gave me a math problem in my head and it crashed",
+        "what %s did you just say something important or just noises",
+        "uh %s i am holding one thought and it might drop",
+        "no clue %s ask a smart person not me",
+        "wait %s are you talking to me or the air next to me",
+        "idk %s my last braincell is on vacation",
+        "huh %s i blinked and missed the whole point",
+        "bro %s my head feels hollow like a drum right now",
+        "what %s i tried to process that and got a 404 error",
+        "uhh %s i have no clue what button to press in my brain",
+        "wait %s did you just ask me something smart oh no",
+        "idk %s i am just here for the vibes and confusion",
+        "huh %s my ears heard it but my brain stayed asleep",
+        "bro %s i thought you were speaking in another language",
+        "what %s my mind just tripped over its own shoelace",
+        "idk %s i forgot how to answer before you finished"
+    },
+
+    GreetTemplate = "oh look %s walked in and my brain still has no clue"
+}
+
+local function parseUniqueEmotes(str)
+    local list = {}
+    local seen = {}
+    if typeof(str) ~= "string" or str == "" then
+        return list
+    end
+
+    local current = ""
+    local expectJoin = false
+
+    for _, codepoint in utf8.codes(str) do
+        local ch = utf8.char(codepoint)
+        local isZwj = (codepoint == 0x200D)
+        local isModifier = (codepoint == 0xFE0F)
+            or (codepoint == 0xFE0E)
+            or (codepoint >= 0x1F3FB and codepoint <= 0x1F3FF)
+
+        if current == "" then
+            current = ch
+            expectJoin = isZwj
+        elseif isZwj or isModifier or expectJoin then
+            current = current .. ch
+            expectJoin = isZwj
+        else
+            if not seen[current] then
+                seen[current] = true
+                table.insert(list, current)
+            end
+            current = ch
+            expectJoin = false
+        end
+    end
+
+    if current ~= "" and not seen[current] then
+        seen[current] = true
+        table.insert(list, current)
+    end
+
+    return list
+end
+
+Config.Emotes = parseUniqueEmotes(Config.RawEmoteString)
+
+local State = {
+    Running = true,
+    Connections = {},
+    Pools = {},
+    RecentHistory = {},
+    LastLineByPool = {},
+    LastEmote = nil,
+    LastChatClock = 0,
+    LastGreetClock = 0,
+    LastNearChatClock = 0,
+    LastReplyClock = 0,
+    StatusText = string.format("%s ready (%d emotes)", Config.ScriptName, #Config.Emotes)
+}
+
+local function bind(conn)
+    if conn then
+        table.insert(State.Connections, conn)
+    end
+    return conn
+end
+
+local function safeCall(fn, ...)
+    local ok, res = pcall(fn, ...)
+    if ok then
+        return res
+    end
+    return nil
+end
+
+local function getCharRoot(char)
+    if typeof(char) ~= "Instance" or not char.Parent then return nil end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hrp and hrp:IsA("BasePart") then return hrp end
+    local head = char:FindFirstChild("Head")
+    if head and head:IsA("BasePart") then return head end
+    return char:FindFirstChildWhichIsA("BasePart")
+end
+
+-- ============================================================================
+-- 2. CLEANUP PREVIOUS SESSION & GUI ROOT
+-- ============================================================================
+local function resolveGuiRoot()
+    local root = nil
+    if typeof(gethui) == "function" then
+        root = safeCall(gethui)
+    end
+    if not root then
+        root = safeCall(function() return game:GetService("CoreGui") end)
+    end
+    if not root then
+        root = safeCall(function() return LocalPlayer:WaitForChild("PlayerGui", 10) end)
+    end
+    return root
+end
+
+local function cleanupPrevious()
+    if typeof(_G.toichimuoncc_chat_bot_Cleanup) == "function" then
+        safeCall(_G.toichimuoncc_chat_bot_Cleanup)
+    end
+    if typeof(_G.BotChat_Mobile_Cleanup) == "function" then
+        safeCall(_G.BotChat_Mobile_Cleanup)
+    end
+    local root = resolveGuiRoot()
+    if root then
+        for _, guiName in ipairs({ "toichimuoncc_chat_bot_GUI", "BotChat_Mobile_GUI" }) do
+            local old = safeCall(function() return root:FindFirstChild(guiName) end)
+            if old then safeCall(function() old:Destroy() end) end
+        end
+    end
+end
+
+cleanupPrevious()
+local GuiRoot = resolveGuiRoot()
+
+_G.toichimuoncc_chat_bot_Cleanup = function()
+    State.Running = false
+    for _, conn in ipairs(State.Connections) do
+        safeCall(function() conn:Disconnect() end)
+    end
+    table.clear(State.Connections)
+end
+
+-- ============================================================================
+-- 3. NON-REPEATING LINE + EMOTE PICKER & CHAT SENDER
+-- ============================================================================
+local function isInRecentHistory(poolKey, item)
+    local hist = State.RecentHistory[poolKey]
+    if not hist then return false end
+    for _, prev in ipairs(hist) do
+        if prev == item then
+            return true
+        end
+    end
+    return false
+end
+
+local function recordHistory(poolKey, item)
+    local maxKeep = math.max(1, Config.HistoryMemorySize or 1)
+    local hist = State.RecentHistory[poolKey]
+    if not hist then
+        hist = {}
+        State.RecentHistory[poolKey] = hist
+    end
+    table.insert(hist, item)
+    while #hist > maxKeep do
+        table.remove(hist, 1)
+    end
+end
+
+local function refillPool(poolKey, sourceList)
+    local pool = {}
+    for _, item in ipairs(sourceList) do
+        table.insert(pool, item)
+    end
+
+    for i = #pool, 2, -1 do
+        local j = math.random(1, i)
+        pool[i], pool[j] = pool[j], pool[i]
+    end
+
+    local lastUsed = State.LastLineByPool[poolKey]
+    if #pool > 1 and pool[1] == lastUsed then
+        pool[1], pool[#pool] = pool[#pool], pool[1]
+    end
+
+    State.Pools[poolKey] = pool
+end
+
+local function pickUniqueLine(poolKey, sourceList)
+    if typeof(sourceList) ~= "table" or #sourceList == 0 then
+        return nil
+    end
+    if #sourceList == 1 then
+        return sourceList[1]
+    end
+
+    local pool = State.Pools[poolKey]
+    if not pool or #pool == 0 then
+        refillPool(poolKey, sourceList)
+        pool = State.Pools[poolKey]
+    end
+
+    local chosen = nil
+    local attempts = 0
+    while #pool > 0 and attempts < #pool do
+        attempts += 1
+        local candidate = table.remove(pool, 1)
+        if candidate ~= State.LastLineByPool[poolKey] and not isInRecentHistory(poolKey, candidate) then
+            chosen = candidate
+            break
+        else
+            table.insert(pool, candidate)
+        end
+    end
+
+    if not chosen then
+        chosen = table.remove(pool, 1)
+        if chosen == State.LastLineByPool[poolKey] and #pool > 0 then
+            table.insert(pool, chosen)
+            chosen = table.remove(pool, 1)
+        end
+    end
+
+    State.LastLineByPool[poolKey] = chosen
+    recordHistory(poolKey, chosen)
+    return chosen
+end
+
+local function pickNonRepeatingEmote()
+    if #Config.Emotes == 0 then return nil end
+    if #Config.Emotes == 1 then return Config.Emotes[1] end
+
+    local emote = pickUniqueLine("AllEmotePool", Config.Emotes)
+    if emote == State.LastEmote then
+        emote = pickUniqueLine("AllEmotePool", Config.Emotes)
+    end
+    State.LastEmote = emote
+    return emote
+end
+
+local function attachEmote(msg, chanceOverride)
+    if typeof(msg) ~= "string" or msg == "" then return msg end
+    local chance = (typeof(chanceOverride) == "number") and chanceOverride or Config.EmoteChance
+    if math.random() > chance or #Config.Emotes == 0 then
+        return msg
+    end
+
+    local minCount = math.max(1, Config.MinEmotesPerMsg or 1)
+    local maxCount = math.max(minCount, Config.MaxEmotesPerMsg or minCount)
+    local count = math.random(minCount, maxCount)
+
+    local picked = {}
+    for _ = 1, count do
+        local em = pickNonRepeatingEmote()
+        if em and em ~= "" then
+            table.insert(picked, em)
+        end
+    end
+
+    if #picked == 0 then
+        return msg
+    end
+    return msg .. " " .. table.concat(picked, "")
+end
+
+local function getRemainingSpamWait()
+    local elapsed = os.clock() - State.LastChatClock
+    return math.max(0, Config.MinChatDelay - elapsed)
+end
+
+local function canSendNow()
+    return getRemainingSpamWait() <= 0
+end
+
+local function sendChatMessage(msg)
+    if typeof(msg) ~= "string" or msg == "" then return false end
+    if not canSendNow() then
+        return false
+    end
+    State.LastChatClock = os.clock()
+
+    local sent = false
+
+    safeCall(function()
+        if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+            local channels = TextChatService:FindFirstChild("TextChannels")
+            local general = channels and (channels:FindFirstChild("RBXGeneral") or channels:FindFirstChildWhichIsA("TextChannel"))
+            if general and typeof(general.SendAsync) == "function" then
+                general:SendAsync(msg)
+                sent = true
+            end
+        end
+    end)
+
+    if not sent then
+        safeCall(function()
+            local chatEvents = ReplicatedStorage:FindFirstChild("DefaultChatSystemEvents")
+            local sayReq = chatEvents and chatEvents:FindFirstChild("SayMessageRequest")
+            if sayReq and typeof(sayReq.FireServer) == "function" then
+                sayReq:FireServer(msg, "All")
+                sent = true
+            end
+        end)
+    end
+
+    return sent
+end
+
+local function getNextMessage()
+    local line = pickUniqueLine("DumbMessages", Config.Messages)
+    return line and attachEmote(line) or nil
+end
+
+local function getNextNearMessage()
+    local line = pickUniqueLine("NearDumbMessages", Config.NearPlayerMessages)
+    return line and attachEmote(line) or nil
+end
+
+local function getNextChatterReply(speakerName)
+    local tmpl = pickUniqueLine("ChatterDumbReplyPool", Config.ChatterReplyMessages)
+    if not tmpl then return nil end
+    local formatted = string.find(tmpl, "%%s") and string.format(tmpl, speakerName) or tmpl
+    return attachEmote(formatted)
+end
+
+local function findClosestPlayer()
+    local myRoot = getCharRoot(LocalPlayer.Character)
+    if not myRoot then return nil, math.huge end
+
+    local bestPlr = nil
+    local bestDist = math.huge
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local otherRoot = getCharRoot(plr.Character)
+            if hum and hum.Health > 0 and otherRoot then
+                local d = (otherRoot.Position - myRoot.Position).Magnitude
+                if d < bestDist then
+                    bestDist = d
+                    bestPlr = plr
+                end
+            end
+        end
+    end
+
+    return bestPlr, bestDist
+end
+
+-- ============================================================================
+-- 4. SMART Q&A ENGINE
+-- ============================================================================
+local function solveBasicMath(text)
+    local clean = string.gsub(text, "%s+", "")
+    local aStr, op, bStr = string.match(clean, "([%-]?%d+%.?%d*)([%+%-%*/%^])([%-]?%d+%.?%d*)")
+    if aStr and op and bStr then
+        local a = tonumber(aStr)
+        local b = tonumber(bStr)
+        if a and b then
+            if op == "+" then
+                return tostring(a + b)
+            elseif op == "-" then
+                return tostring(a - b)
+            elseif op == "*" then
+                return tostring(a * b)
+            elseif op == "/" and b ~= 0 then
+                local val = a / b
+                return (math.floor(val) == val) and tostring(math.floor(val)) or string.format("%.2f", val)
+            elseif op == "^" and math.abs(b) <= 64 then
+                local val = a ^ b
+                return (math.floor(val) == val) and tostring(math.floor(val)) or string.format("%.2f", val)
+            end
+        end
+    end
+    return nil
+end
+
+local function isQuestionMessage(lowerText)
+    if string.find(lowerText, "?", 1, true) then
+        return true
+    end
+    local starters = {
+        "what ", "who ", "where ", "when ", "why ", "how ",
+        "can ", "could ", "would ", "should ", "is ", "are ",
+        "do ", "does ", "did ", "will ", "which ", "tell me ",
+        "explain "
+    }
+    for _, prefix in ipairs(starters) do
+        if string.sub(lowerText, 1, #prefix) == prefix then
+            return true
+        end
+    end
+    return false
+end
+
+local function generateSmartAnswer(speakerPlr, rawText)
+    local lowerText = string.lower(typeof(rawText) == "string" and rawText or "")
+    local speakerName = speakerPlr and (speakerPlr.DisplayName or speakerPlr.Name) or "friend"
+
+    local mathAns = solveBasicMath(lowerText)
+    if mathAns then
+        return string.format("Easy math %s: the answer is %s.", speakerName, mathAns)
+    end
+
+    if string.find(lowerText, "time", 1, true) or string.find(lowerText, "clock", 1, true) or string.find(lowerText, "hour", 1, true) then
+        local localTimeStr = safeCall(function() return os.date("%H:%M:%S") end) or "unknown"
+        return string.format("Current system clock is %s, %s.", localTimeStr, speakerName)
+    end
+
+    if string.find(lowerText, "how many players", 1, true) or string.find(lowerText, "player count", 1, true) or string.find(lowerText, "server", 1, true) then
+        local count = #Players:GetPlayers()
+        local placeId = tostring(game.PlaceId)
+        return string.format("There are %d players here on place %s, %s.", count, placeId, speakerName)
+    end
+
+    if string.find(lowerText, "lua", 1, true) or string.find(lowerText, "script", 1, true) or string.find(lowerText, "roblox", 1, true) or string.find(lowerText, "code", 1, true) then
+        return pickUniqueLine("QaTech", {
+            "In Roblox Lua, RunService.Heartbeat runs per frame and pcall safely catches errors.",
+            "Keep loops clean, avoid infinite tight waits, and use guard checks on instances.",
+            "Roblox uses Luau with tables, metatables, events, and services like Players and Workspace."
+        })
+    end
+
+    if string.find(lowerText, "who are you", 1, true) or string.find(lowerText, "are you a bot", 1, true) or string.find(lowerText, "smart", 1, true) or string.find(lowerText, "ai", 1, true) then
+        return pickUniqueLine("QaIdentity", {
+            "I am " .. Config.ScriptName .. " with a smart Q&A module and derpy nonsense mode.",
+            "Ask me math, tech, science, how things work, or general questions.",
+            "Half derpy server chatter, half quick-answer assistant."
+        })
+    end
+
+    if string.find(lowerText, "space", 1, true) or string.find(lowerText, "planet", 1, true) or string.find(lowerText, "gravity", 1, true) or string.find(lowerText, "light", 1, true) or string.find(lowerText, "water", 1, true) then
+        return pickUniqueLine("QaScience", {
+            "Light travels around 300,000 km/s in vacuum, making it the fastest known thing.",
+            "Gravity keeps planets orbiting stars and pulls objects down toward mass.",
+            "Water is H2O and covers most of Earth's surface, vital for life."
+        })
+    end
+
+    if string.find(lowerText, "why ", 1, true) or string.sub(lowerText, 1, 4) == "why " then
+        return pickUniqueLine("QaWhy", {
+            "Usually it comes down to cause, timing, or how the system is configured.",
+            "Most things happen because one condition triggers the next in a chain.",
+            "Short answer: because the rules of that system pushed it that way."
+        })
+    end
+
+    if string.find(lowerText, "how ", 1, true) or string.sub(lowerText, 1, 4) == "how " then
+        return pickUniqueLine("QaHow", {
+            "Break the problem into small steps, test one part at a time, and refine.",
+            "Start with the core rule, check edge cases, then optimize what you have.",
+            "Step one is understanding the goal; step two is repeating a reliable process."
+        })
+    end
+
+    if string.find(lowerText, "what ", 1, true) or string.sub(lowerText, 1, 5) == "what " then
+        return pickUniqueLine("QaWhat", {
+            "In simple terms, it is defined by what it does and how it connects to other things.",
+            "Every concept has a basic meaning first, then details depending on context.",
+            "If you narrow down the exact topic, I can give a more specific answer."
+        })
+    end
+
+    if string.find(lowerText, "where ", 1, true) or string.sub(lowerText, 1, 6) == "where " then
+        return "Location depends on context, coordinates, or which map/place you are looking at."
+    end
+
+    if string.find(lowerText, "when ", 1, true) or string.sub(lowerText, 1, 5) == "when " then
+        return "Timing depends on the trigger, schedule, or cooldown involved."
+    end
+
+    return pickUniqueLine("QaFallback", {
+        string.format("Good question %s — give a bit more context and I will break it down.", speakerName),
+        string.format("Interesting question %s, it depends on the exact rules or situation.", speakerName),
+        string.format("I can help answer that %s, ask specifically if you want details.", speakerName),
+        string.format("Straight answer %s: check the exact condition first, then act.", speakerName)
+    })
+end
+
+local function isTalkingToMe(speakerPlr, text)
+    if not speakerPlr or speakerPlr == LocalPlayer then return false end
+    local lowerText = string.lower(typeof(text) == "string" and text or "")
+
+    local myName = string.lower(LocalPlayer.Name or "")
+    local myDisplay = string.lower(LocalPlayer.DisplayName or "")
+
+    if (myName ~= "" and string.find(lowerText, myName, 1, true))
+        or (myDisplay ~= "" and string.find(lowerText, myDisplay, 1, true)) then
+        return true
+    end
+
+    if Config.ReplyWhenCloseEnabled and speakerPlr.Character then
+        local myRoot = getCharRoot(LocalPlayer.Character)
+        local theirRoot = getCharRoot(speakerPlr.Character)
+        if myRoot and theirRoot then
+            local dist = (theirRoot.Position - myRoot.Position).Magnitude
+            if dist <= Config.ReplyCloseRadius then
+                return true
+            end
+        end
+    end
+
+    return false
+end
+
+local function handleIncomingChat(speakerPlr, messageText)
+    if not State.Running then return end
+    if not speakerPlr or speakerPlr == LocalPlayer then return end
+    if typeof(messageText) ~= "string" or messageText == "" then return end
+
+    local now = os.clock()
+    if (now - State.LastReplyClock) < Config.ReplyCooldown then return end
+    if not canSendNow() then return end
+
+    local lowerText = string.lower(messageText)
+    local mentionedOrNear = isTalkingToMe(speakerPlr, messageText)
+    local askedQuestion = isQuestionMessage(lowerText)
+
+    if Config.SmartQaEnabled and (askedQuestion or mentionedOrNear) then
+        local smartAns = generateSmartAnswer(speakerPlr, messageText)
+        if smartAns and sendChatMessage(smartAns) then
+            State.LastReplyClock = os.clock()
+            State.StatusText = "Q&A -> " .. (speakerPlr.DisplayName or speakerPlr.Name) .. ": " .. smartAns
+            return
+        end
+    end
+
+    if Config.ReplyOnChatEnabled and mentionedOrNear then
+        local speakerLabel = speakerPlr.DisplayName or speakerPlr.Name
+        local banter = getNextChatterReply(speakerLabel)
+        if banter and sendChatMessage(banter) then
+            State.LastReplyClock = os.clock()
+            State.StatusText = "Derpy -> " .. speakerLabel .. ": " .. banter
+        end
+    end
+end
+
+safeCall(function()
+    bind(TextChatService.MessageReceived:Connect(function(textChatMsg)
+        if not textChatMsg then return end
+        local src = textChatMsg.TextSource
+        local plr = src and Players:GetPlayerByUserId(src.UserId) or nil
+        handleIncomingChat(plr, textChatMsg.Text)
+    end))
+end)
+
+for _, plr in ipairs(Players:GetPlayers()) do
+    if plr ~= LocalPlayer then
+        bind(plr.Chatted:Connect(function(msg)
+            handleIncomingChat(plr, msg)
+        end))
+    end
+end
+
+bind(Players.PlayerAdded:Connect(function(plr)
+    if not State.Running then return end
+    if plr and plr ~= LocalPlayer then
+        bind(plr.Chatted:Connect(function(msg)
+            handleIncomingChat(plr, msg)
+        end))
+    end
+
+    if not Config.AutoGreetEnabled then return end
+    if not plr or plr == LocalPlayer then return end
+    if not canSendNow() then return end
+
+    local now = os.clock()
+    if (now - State.LastGreetClock) < Config.GreetCooldown then return end
+
+    local nameToShow = plr.DisplayName or plr.Name
+    local greeting = attachEmote(string.format(Config.GreetTemplate, nameToShow))
+    if greeting and sendChatMessage(greeting) then
+        State.LastGreetClock = now
+        State.StatusText = "Greeted: " .. greeting
+    end
+end))
+
+-- ============================================================================
+-- 5. GUI
+-- ============================================================================
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "toichimuoncc_chat_bot_GUI"
+Gui.ResetOnSpawn = false
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Gui.Parent = GuiRoot
+
+local Panel = Instance.new("Frame")
+Panel.Size = UDim2.new(0, 236, 0, 304)
+Panel.Position = UDim2.new(0.04, 0, 0.18, 0)
+Panel.BackgroundColor3 = Color3.fromRGB(20, 22, 28)
+Panel.BorderSizePixel = 0
+Panel.Active = true
+Panel.Draggable = true
+Panel.Parent = Gui
+Instance.new("UICorner", Panel).CornerRadius = UDim.new(0, 10)
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(52, 152, 219)
+Stroke.Thickness = 1.5
+Stroke.Parent = Panel
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -12, 0, 24)
+Title.Position = UDim2.new(0, 6, 0, 4)
+Title.BackgroundTransparency = 1
+Title.Text = Config.ScriptName
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 11
+Title.Parent = Panel
+
+local function makeToggle(onText, offText, initial, yPos, onToggle)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -16, 0, 30)
+    btn.Position = UDim2.new(0, 8, 0, yPos)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    btn.Parent = Panel
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
+
+    local function paint(v)
+        if v then
+            btn.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
+            btn.TextColor3 = Color3.fromRGB(20, 20, 20)
+            btn.Text = onText
+        else
+            btn.BackgroundColor3 = Color3.fromRGB(36, 40, 50)
+            btn.TextColor3 = Color3.fromRGB(235, 235, 235)
+            btn.Text = offText
+        end
+    end
+
+    paint(initial)
+    bind(btn.MouseButton1Click:Connect(function()
+        paint(onToggle())
+    end))
+    return btn
+end
+
+makeToggle("Smart Q&A: ON", "Smart Q&A: OFF", Config.SmartQaEnabled, 32, function()
+    Config.SmartQaEnabled = not Config.SmartQaEnabled
+    State.StatusText = Config.SmartQaEnabled and "Smart Q&A: ON" or "Smart Q&A: OFF"
+    return Config.SmartQaEnabled
+end)
+
+makeToggle("Auto Chat (3s): ON", "Auto Chat (3s): OFF", Config.AutoChatEnabled, 66, function()
+    Config.AutoChatEnabled = not Config.AutoChatEnabled
+    State.StatusText = Config.AutoChatEnabled and "Auto Loop 3s: ON" or "Auto Loop: OFF"
+    return Config.AutoChatEnabled
+end)
+
+makeToggle("Near Player Chat: ON", "Near Player Chat: OFF", Config.NearPlayerChatEnabled, 100, function()
+    Config.NearPlayerChatEnabled = not Config.NearPlayerChatEnabled
+    State.StatusText = Config.NearPlayerChatEnabled and "Near Chat: ON" or "Near Chat: OFF"
+    return Config.NearPlayerChatEnabled
+end)
+
+makeToggle("Derpy Reply: ON", "Derpy Reply: OFF", Config.ReplyOnChatEnabled, 134, function()
+    Config.ReplyOnChatEnabled = not Config.ReplyOnChatEnabled
+    State.StatusText = Config.ReplyOnChatEnabled and "Derpy Reply: ON" or "Derpy Reply: OFF"
+    return Config.ReplyOnChatEnabled
+end)
+
+makeToggle("Auto Greet: ON", "Auto Greet: OFF", Config.AutoGreetEnabled, 168, function()
+    Config.AutoGreetEnabled = not Config.AutoGreetEnabled
+    return Config.AutoGreetEnabled
+end)
+
+local SendNowBtn = Instance.new("TextButton")
+SendNowBtn.Size = UDim2.new(1, -16, 0, 30)
+SendNowBtn.Position = UDim2.new(0, 8, 0, 202)
+SendNowBtn.BackgroundColor3 = Color3.fromRGB(41, 128, 185)
+SendNowBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SendNowBtn.Font = Enum.Font.GothamBold
+SendNowBtn.TextSize = 11
+SendNowBtn.Text = "Send 1 Derpy Line Now"
+SendNowBtn.Parent = Panel
+Instance.new("UICorner", SendNowBtn).CornerRadius = UDim.new(0, 7)
+
+local StatusLbl = Instance.new("TextLabel")
+StatusLbl.Size = UDim2.new(1, -16, 0, 56)
+StatusLbl.Position = UDim2.new(0, 8, 0, 238)
+StatusLbl.BackgroundColor3 = Color3.fromRGB(30, 33, 42)
+StatusLbl.TextColor3 = Color3.fromRGB(170, 215, 250)
+StatusLbl.Font = Enum.Font.Gotham
+StatusLbl.TextSize = 10
+StatusLbl.TextWrapped = true
+StatusLbl.Text = State.StatusText
+StatusLbl.Parent = Panel
+Instance.new("UICorner", StatusLbl).CornerRadius = UDim.new(0, 6)
+
+bind(SendNowBtn.MouseButton1Click:Connect(function()
+    local rem = getRemainingSpamWait()
+    if rem > 0 then
+        State.StatusText = string.format("Wait %.1fs...", rem)
+        StatusLbl.Text = State.StatusText
+        return
+    end
+    local nextMsg = getNextMessage()
+    if nextMsg and sendChatMessage(nextMsg) then
+        State.StatusText = "Sent: " .. nextMsg
+        StatusLbl.Text = State.StatusText
+    end
+end))
+
+-- ============================================================================
+-- 6. CHAT LOOP (3S INTERVAL + SMART Q&A)
+-- ============================================================================
+task.spawn(function()
+    while State.Running do
+        task.wait(0.25)
+        if not State.Running then break end
+
+        local now = os.clock()
+
+        if canSendNow() and Config.NearPlayerChatEnabled and (now - State.LastNearChatClock) >= Config.NearPlayerCooldown then
+            local nearPlr, dist = findClosestPlayer()
+            if nearPlr and dist <= Config.NearPlayerRadius then
+                local line = getNextNearMessage()
+                if line and sendChatMessage(line) then
+                    State.LastNearChatClock = os.clock()
+                    State.StatusText = string.format(
+                        "Near (%s): %s",
+                        nearPlr.DisplayName or nearPlr.Name,
+                        line
+                    )
+                end
+            end
+        end
+
+        if canSendNow() and Config.AutoChatEnabled and (now - State.LastChatClock) >= Config.ChatInterval then
+            local nextMsg = getNextMessage()
+            if nextMsg and sendChatMessage(nextMsg) then
+                State.StatusText = "Sent (3s): " .. nextMsg
+            end
+        end
+
+        if StatusLbl and StatusLbl.Parent then
+            StatusLbl.Text = State.StatusText
+        end
+    end
+end)
