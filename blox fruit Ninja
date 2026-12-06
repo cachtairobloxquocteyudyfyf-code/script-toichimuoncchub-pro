@@ -1,0 +1,3097 @@
+-- ============================================================================
+-- BLOX FRUITS - SEA 1 & SEA 2 FULL EXPANDED (FACTORY SEA 2 + HYPER DENSE AURA)
+-- Giữ nguyên tính năng cũ + Đánh Nhà Máy Sea 2 + Fast Attack / Attack Aura nhịp siêu dày
+-- ============================================================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local VirtualUser = game:GetService("VirtualUser")
+
+local LocalPlayer = Players.LocalPlayer
+
+LocalPlayer.Idled:Connect(function()
+	pcall(function()
+		VirtualUser:CaptureController()
+		VirtualUser:ClickButton2(Vector2.new())
+	end)
+end)
+
+-- ============================================================================
+-- PHẦN 0: CẤU HÌNH TỔNG HỢP, NHÀ MÁY SEA 2 & FAST ATTACK / AURA NHỊP SIÊU DÀY
+-- ============================================================================
+local Config = {
+	AutoFarm = false,
+	AutoQuest = true,
+	RemoteQuestNoNpcMove = true,
+	StayAtFarmUntilDone = true,
+	AutoAura = true,
+	AutoEquip = true,
+	HitAura = true,
+	AttackAura = true,
+	FastAttack = true,
+	InfiniteAttack = true,
+	AuraWhenNotFarming = true,
+	IdleAuraScanRange = 220,
+
+	BoostFpsEnabled = false,
+
+	-- Tọa độ & bộ lọc chuyên biệt cho Sky Bandit (Lv 150) & Dark Master (Lv 175)
+	SkyBanditPos = Vector3.new(-4955.30, 295.80, -2890.15),
+	DarkMasterPos = Vector3.new(-5250.45, 388.60, -2275.80),
+	SkyLowerMinY = 250,
+	SkyLowerMaxY = 470,
+	SkyVerticalTolerance = 165,
+	SkyZoneHoldRadius = 1350,
+	SkyMobLockRadius = 950,
+
+	-- Cấu hình Đánh Nhà Máy ở Sea 2 (Factory / Core)
+	AutoFactory = false,
+	FactoryCorePos = Vector3.new(448.20, 198.50, -435.60),
+	FactoryOuterPos = Vector3.new(430.50, 73.20, -280.40),
+	FactoryHoverOffset = Vector3.new(0, 10, 0),
+	FactoryRetrySec = 0.25,
+	FactoryTargetKeywords = { "core", "factory", "factory staff" },
+
+	BringMobs = true,
+	BringMaxMobs = 2,
+	BringRadius = 210,
+	BringSpotOffset = Vector3.new(0, 0, 0),
+
+	AutoChest = false,
+	ChestTweenSpeedMult = 1.20,
+	ChestScanMaxDist = 5500,
+	ChestTouchDelay = 0.05,
+	ChestScanInterval = 0.85,
+
+	AutoRandomFruit = false,
+	RandomFruitRetrySec = 6.0,
+
+	FruitEspEnabled = true,
+	FruitScanInterval = 1.25,
+	AutoTpFruitSpawn = false,
+	AutoStoreFruit = true,
+	StoreFruitRetrySec = 3.0,
+
+	AutoMaterialFarm = false,
+	SelectedMaterialKey = "Scrap Metal",
+	MaterialCatalog = {
+		{ Key = "Scrap Metal", Label = "Scrap Metal (Brute/Sky/Factory)", Mobs = { "Brute", "Sky Bandit", "Pirate", "Factory Staff" }, FallbackPos = Vector3.new(-4955.30, 295.80, -2890.15) },
+		{ Key = "Leather", Label = "Leather (Bandit/Brute)", Mobs = { "Bandit", "Brute" }, FallbackPos = Vector3.new(1145.20, 17.05, 1630.45) },
+		{ Key = "Angel Wings", Label = "Angel Wings (Sky/Shanda)", Mobs = { "Sky Bandit", "Dark Master", "God's Guard", "Shanda" }, FallbackPos = Vector3.new(-7680.40, 5547.30, -490.20) },
+		{ Key = "Magma Ore", Label = "Magma Ore (Magma Mobs)", Mobs = { "Military Soldier", "Military Spy", "Magma Ninja" }, FallbackPos = Vector3.new(-5410.20, 11.05, 8450.40) },
+		{ Key = "Fish Tail", Label = "Fish Tail (Fishman/Sea 2)", Mobs = { "Fishman Warrior", "Fishman Commando", "Fish Crew Member" }, FallbackPos = Vector3.new(60890.40, 18.50, 1510.25) },
+		{ Key = "Radioactive Material", Label = "Radioactive Material (Factory)", Mobs = { "Factory Staff" }, FallbackPos = Vector3.new(430.50, 73.20, -280.40) },
+		{ Key = "Mystic Droplet", Label = "Mystic Droplet (Water Fighter)", Mobs = { "Water Fighter" }, FallbackPos = Vector3.new(-3380.20, 238.50, -10540.30) },
+		{ Key = "Vampire Fang", Label = "Vampire Fang (Vampire)", Mobs = { "Vampire" }, FallbackPos = Vector3.new(-6030.50, 6.40, -2980.10) },
+	},
+
+	AutoMasteryFarm = false,
+	SelectedMasteryType = "Gun",
+	MasteryScanRadius = 700,
+	GunSpamAura = true,
+	DragonStormSpam = true,
+	GunAuraRange = 280,
+	GunAttackDelay = 0.005,
+	GunMaxTargets = 24,
+
+	AutoBuyMelee = false,
+	MaxRealNpcDist = 30,
+	SelectedMeleeKey = "BlackLeg",
+	MeleeRetrySec = 2.5,
+	MeleeCatalog = {
+		{ Key = "BlackLeg", Label = "Hắc Cước (150k)", ShortName = "Hắc Cước", Cost = 150000, IslandName = "Pirate Village", IslandAnchorPos = Vector3.new(994.15, 7.35, 4312.60), MaxIslandRadius = 900, NpcNames = { "Dark Step Teacher", "Dark Leg Hero" }, ArgsList = { { "BuyBlackLeg" }, { "BlackLeg" }, { "BuyMelee", "BlackLeg" } } },
+		{ Key = "Electro", Label = "Võ Điện (500k)", ShortName = "Võ Điện", Cost = 500000, IslandName = "Skylands", IslandAnchorPos = Vector3.new(-4849.80, 717.66, -2628.40), MaxIslandRadius = 1200, NpcNames = { "Mad Scientist" }, ArgsList = { { "BuyElectro" }, { "Electro" }, { "BuyMelee", "Electro" } } },
+		{ Key = "WaterKungFu", Label = "Võ Người Cá (750k)", ShortName = "Võ Người Cá", Cost = 750000, IslandName = "Underwater City", IslandAnchorPos = Vector3.new(61163.85, 18.50, 1566.15), MaxIslandRadius = 1200, NpcNames = { "Water Kung Fu Teacher", "Water Kung-fu Teacher" }, ArgsList = { { "BuyWaterKungFu" }, { "BuyFishmanKarate" }, { "WaterKungFu" }, { "BuyMelee", "WaterKungFu" } } },
+		{ Key = "DragonBreath", Label = "Hơi Thở Rồng (1.5M)", ShortName = "Dragon Breath", Cost = 1500000, IslandName = "Kingdom of Rose", IslandAnchorPos = Vector3.new(67.20, 241.10, -122.40), MaxIslandRadius = 1800, NpcNames = { "Sabi" }, ArgsList = { { "BuyDragonBreath" }, { "DragonBreath" } } },
+	},
+
+	AutoMeleeV2 = false,
+	SelectedMeleeV2 = "DeathStep",
+	MeleeV2RetrySec = 2.0,
+
+	Sea1IslandTweenSpeed = 1.18,
+	SelectedSea1IslandIdx = 1,
+	SeaSafeFlightHeight = 14,
+	Sea1Islands = {
+		{ Name = "Starter Island",  Pos = Vector3.new(1059.37, 16.51, 1544.82) },
+		{ Name = "Jungle",          Pos = Vector3.new(-1598.08, 36.85, 153.37) },
+		{ Name = "Pirate Village",  Pos = Vector3.new(-1141.07, 4.75, 3827.54) },
+		{ Name = "Desert",          Pos = Vector3.new(894.48, 5.14, 4390.12) },
+		{ Name = "Frozen Village",  Pos = Vector3.new(1389.76, 87.27, -1298.90) },
+		{ Name = "Marine Fortress", Pos = Vector3.new(-5039.58, 29.35, 4326.68) },
+		{ Name = "Skylands",        Pos = Vector3.new(-4841.83, 717.66, -2623.96) },
+		{ Name = "Upper Skylands",  Pos = Vector3.new(-7859.09, 5544.19, -381.47) },
+		{ Name = "Prison",          Pos = Vector3.new(5308.93, 1.65, 475.12) },
+		{ Name = "Colosseum",       Pos = Vector3.new(-1580.04, 7.38, -2986.47) },
+		{ Name = "Magma Village",   Pos = Vector3.new(-5313.37, 10.95, 8515.29) },
+		{ Name = "Underwater City", Pos = Vector3.new(61122.65, 18.49, 1569.39) },
+		{ Name = "Fountain City",   Pos = Vector3.new(5259.81, 37.35, 4050.02) },
+	},
+
+	SelectedSea2IslandIdx = 1,
+	Sea2Islands = {
+		{ Name = "Kingdom of Rose",  Pos = Vector3.new(-420.50, 73.15, 290.40) },
+		{ Name = "Green Zone",       Pos = Vector3.new(-2448.50, 73.15, -3210.60) },
+		{ Name = "Graveyard",        Pos = Vector3.new(-5500.20, 48.50, -750.30) },
+		{ Name = "Snow Mountain",    Pos = Vector3.new(750.80, 400.20, -5370.40) },
+		{ Name = "Hot and Cold",     Pos = Vector3.new(-5450.30, 15.80, -5200.10) },
+		{ Name = "Cursed Ship",      Pos = Vector3.new(923.20, 125.10, 32850.60) },
+		{ Name = "Ice Castle",       Pos = Vector3.new(5400.40, 28.20, -6200.50) },
+		{ Name = "Forgotten Island", Pos = Vector3.new(-3050.20, 240.10, -10175.40) },
+		{ Name = "Dark Arena",       Pos = Vector3.new(3780.10, 14.50, -3500.20) },
+	},
+
+	AutoSaberQuest = false,
+	SaberBossName = "Saber Expert",
+	SaberRichManPos = Vector3.new(-1461.20, 29.85, 45.20),
+	SaberBossPos = Vector3.new(-1420.50, 29.85, 12.40),
+	SaberRetrySec = 1.5,
+
+	AutoBartiloQuest = false,
+	BartiloReqLevel = 850,
+	BartiloNpcPos = Vector3.new(-1850.20, 73.20, 1290.50),
+	BartiloSwanPos = Vector3.new(2285.40, 15.20, 910.60),
+	BartiloRetrySec = 1.6,
+
+	AutoSea2Quest = false,
+	Sea2NpcNames = { "Experienced Captain", "Military Detective" },
+	Sea2NpcPos = Vector3.new(4850.50, 7.20, 720.20),
+	Sea2ReqLevel = 700,
+	Sea2RetrySec = 1.8,
+
+	AutoSea3Quest = false,
+	Sea3ReqLevel = 1500,
+	Sea3NpcPos = Vector3.new(-305.40, 73.20, 295.80),
+	Sea3RetrySec = 1.8,
+
+	AutoRaid = false,
+	AutoBuyChip = false,
+	RaidReqLevel = 1100,
+	SelectedChipName = "Flame",
+	ChipOptions = { "Flame", "Ice", "Quake", "Light", "Dark", "Spider", "Rumble", "Magma", "Buddha", "Dough" },
+	RaidIslandPositions = {
+		Vector3.new(-5015.0, 22.0, -4820.0),
+		Vector3.new(-5120.0, 22.0, -4950.0),
+		Vector3.new(-5240.0, 22.0, -5080.0),
+		Vector3.new(-5360.0, 22.0, -5210.0),
+		Vector3.new(-5480.0, 22.0, -5340.0),
+	},
+	RaidRetrySec = 0.85,
+
+	AutoLegendarySword = false,
+	AutoTrueTripleKatana = false,
+	SwordDealerPos = Vector3.new(-6550.20, 83.20, -132.40),
+	LegendarySwordRetrySec = 2.0,
+
+	AutoRaceV2 = false,
+	AutoRaceV3 = false,
+	AutoLawRaid = false,
+	AutoBlackbeardKey = false,
+	RaceRetrySec = 1.8,
+
+	AutoSeaBeast = false,
+	AutoBuyBoat = false,
+	SelectedBoatName = "Brigade",
+	BoatOptions = { "Brigade", "Sloop", "Caravel", "Galleon" },
+	BoatSpeed = 150,
+	BoatSpeedOptions = { 150, 200, 250, 300, 350, 500 },
+	SeaBeastOrbitRadius = 75,
+	SeaBeastRetrySec = 0.65,
+
+	AntiCheatIslandTween = true,
+	IslandTweenSpeed = 1.18,
+	AntiCheatMaxSpeedMult = 1.20,
+	AntiCheatMaxStepStuds = 34,
+	AntiCheatSnapBackDist = 42,
+	AntiCheatStallSec = 1.6,
+
+	AntiFreezeEnabled = true,
+	FreezeCheckInterval = 1.6,
+	MaxIdleAtSpotSec = 4.5,
+	MinMoveDistThreshold = 4.0,
+
+	AutoStat = false,
+	SelectedStat = "Melee",
+	StatPointsPerUpgrade = 1,
+	StatCheckSec = 0.6,
+
+	ExpCodes = {
+		"SUB2GAMERROBOT_EXP1", "SUB2NOOBMASTER123", "SUB2UNCLEKIZARU", "SUB2DAIGROCK",
+		"AXIORE", "ENYU_IS_PRO", "MAGICBUS", "STARCODEHEO", "BLUXXY", "THEGREATACE",
+		"SUB2OFFICIALNOOBIE", "SUB2FER999", "FUDD10", "BIGNEWS", "CHANDLER",
+		"NEWTROLL", "SUB2CAPTAINMAUI", "DEVSCOOKING", "KITT GAMING",
+	},
+	ResetStatCodes = { "KITT_RESET", "SUB2GAMERROBOT_RESET1" },
+
+	-- Cấu hình Fast Attack & Attack Aura nhịp siêu dày tối đa cho máy khỏe
+	FarmHeight = 13.5,
+	TweenSpeedScale = 230,
+	ArrivalDist = 56,
+	ZoneHoldRadius = 520,
+	PostClearHoldSec = 0.85,
+	MaxScanMobs = 40,
+	HitAuraRange = 200,
+	AttackAuraRange = 220,
+	MaxHitTargets = 24,
+	FastAttackDelay = 0.004,
+	UltraAuraBurstCount = 5,
+	NetAttackArg = 0.005,
+	QuestRetrySec = 0.85,
+	QuestMaxHoldSec = 55.0,
+	BusoCheckSec = 2.0,
+	EquipCheckSec = 0.14,
+	WeaponOrder = { "Melee", "Sword", "Blox Fruit", "Gun" },
+}
+
+local Sea2Quests = {
+	{ LvMin = 700,  LvMax = 724,  Mob = "Raider",            Aliases = { "Raider" },            Npc = "Area 1 Quest Giver", Quest = "Area1Quest", QuestId = 1, NpcPos = Vector3.new(-427.40, 73.15, 183.50),    MobPos = Vector3.new(-685.20, 73.15, 250.80) },
+	{ LvMin = 725,  LvMax = 774,  Mob = "Mercenary",         Aliases = { "Mercenary" },         Npc = "Area 1 Quest Giver", Quest = "Area1Quest", QuestId = 2, NpcPos = Vector3.new(-427.40, 73.15, 183.50),    MobPos = Vector3.new(-920.50, 73.15, 1050.20) },
+	{ LvMin = 775,  LvMax = 799,  Mob = "Swan Pirate",       Aliases = { "Swan Pirate" },       Npc = "Area 2 Quest Giver", Quest = "Area2Quest", QuestId = 1, NpcPos = Vector3.new(635.20, 73.15, 920.40),     MobPos = Vector3.new(950.40, 110.20, 1220.60) },
+	{ LvMin = 800,  LvMax = 874,  Mob = "Factory Staff",     Aliases = { "Factory Staff" },     Npc = "Area 2 Quest Giver", Quest = "Area2Quest", QuestId = 2, NpcPos = Vector3.new(635.20, 73.15, 920.40),     MobPos = Vector3.new(430.50, 73.20, -280.40) },
+	{ LvMin = 875,  LvMax = 899,  Mob = "Marine Lieutenant", Aliases = { "Marine Lieutenant" }, Npc = "Marine Quest Giver", Quest = "MarineQuest3",QuestId = 1,NpcPos = Vector3.new(-2440.50, 73.15, -3215.20), MobPos = Vector3.new(-2780.20, 73.15, -3050.40) },
+	{ LvMin = 900,  LvMax = 949,  Mob = "Marine Captain",    Aliases = { "Marine Captain" },    Npc = "Marine Quest Giver", Quest = "MarineQuest3",QuestId = 2,NpcPos = Vector3.new(-2440.50, 73.15, -3215.20), MobPos = Vector3.new(-1850.40, 73.15, -2950.80) },
+	{ LvMin = 950,  LvMax = 974,  Mob = "Zombie",            Aliases = { "Zombie" },            Npc = "Zombie Quest Giver", Quest = "ZombieQuest",QuestId = 1, NpcPos = Vector3.new(-5495.20, 48.50, -795.40),   MobPos = Vector3.new(-5620.80, 48.50, -720.10) },
+	{ LvMin = 975,  LvMax = 999,  Mob = "Vampire",           Aliases = { "Vampire" },           Npc = "Zombie Quest Giver", Quest = "ZombieQuest",QuestId = 2, NpcPos = Vector3.new(-5495.20, 48.50, -795.40),   MobPos = Vector3.new(-6030.50, 6.40, -2980.10) },
+	{ LvMin = 1000, LvMax = 1049, Mob = "Snow Trooper",      Aliases = { "Snow Trooper" },      Npc = "Snow Mountain Quest Giver", Quest = "SnowMountainQuest", QuestId = 1, NpcPos = Vector3.new(605.20, 401.40, -5370.20), MobPos = Vector3.new(520.40, 401.40, -5450.80) },
+	{ LvMin = 1050, LvMax = 1099, Mob = "Winter Warrior",    Aliases = { "Winter Warrior" },    Npc = "Snow Mountain Quest Giver", Quest = "SnowMountainQuest", QuestId = 2, NpcPos = Vector3.new(605.20, 401.40, -5370.20), MobPos = Vector3.new(1150.20, 430.50, -5120.40) },
+	{ LvMin = 1100, LvMax = 1124, Mob = "Lab Subordinate",   Aliases = { "Lab Subordinate" },   Npc = "Ice Side Quest Giver", Quest = "IceSideQuest", QuestId = 1, NpcPos = Vector3.new(-6060.20, 15.80, -4905.40), MobPos = Vector3.new(-5780.40, 15.80, -4550.20) },
+	{ LvMin = 1125, LvMax = 1199, Mob = "Horned Warrior",    Aliases = { "Horned Warrior" },    Npc = "Ice Side Quest Giver", Quest = "IceSideQuest", QuestId = 2, NpcPos = Vector3.new(-6060.20, 15.80, -4905.40), MobPos = Vector3.new(-6340.50, 15.80, -5680.20) },
+	{ LvMin = 1200, LvMax = 1249, Mob = "Magma Ninja",       Aliases = { "Magma Ninja" },       Npc = "Fire Side Quest Giver", Quest = "FireSideQuest", QuestId = 1, NpcPos = Vector3.new(-5430.40, 15.80, -5245.20), MobPos = Vector3.new(-5440.80, 85.20, -4780.40) },
+	{ LvMin = 1250, LvMax = 1349, Mob = "Lava Pirate",       Aliases = { "Lava Pirate" },       Npc = "Fire Side Quest Giver", Quest = "FireSideQuest", QuestId = 2, NpcPos = Vector3.new(-5430.40, 15.80, -5245.20), MobPos = Vector3.new(-4950.20, 60.40, -5020.60) },
+	{ LvMin = 1350, LvMax = 1374, Mob = "Ship Deckhand",     Aliases = { "Ship Deckhand" },     Npc = "Ship Quest Giver 1", Quest = "ShipQuest1", QuestId = 1, NpcPos = Vector3.new(1035.20, 125.10, 32910.40),  MobPos = Vector3.new(1150.40, 125.10, 32650.20) },
+	{ LvMin = 1375, LvMax = 1424, Mob = "Ship Engineer",     Aliases = { "Ship Engineer" },     Npc = "Ship Quest Giver 1", Quest = "ShipQuest1", QuestId = 2, NpcPos = Vector3.new(1035.20, 125.10, 32910.40),  MobPos = Vector3.new(910.20, 125.10, 33120.40) },
+	{ LvMin = 1425, LvMax = 1449, Mob = "Ship Steward",      Aliases = { "Ship Steward" },      Npc = "Ship Quest Giver 2", Quest = "ShipQuest2", QuestId = 1, NpcPos = Vector3.new(970.40, 125.10, 33245.20),   MobPos = Vector3.new(915.20, 125.10, 33420.60) },
+	{ LvMin = 1450, LvMax = 1499, Mob = "Ship Officer",      Aliases = { "Ship Officer" },      Npc = "Ship Quest Giver 2", Quest = "ShipQuest2", QuestId = 2, NpcPos = Vector3.new(970.40, 125.10, 33245.20),   MobPos = Vector3.new(1030.50, 180.20, 33650.40) },
+	{ LvMin = 1500, LvMax = 1524, Mob = "Water Fighter",     Aliases = { "Water Fighter" },     Npc = "Arbiter",            Quest = "FrostQuest", QuestId = 1, NpcPos = Vector3.new(5665.20, 28.20, -6480.40),   MobPos = Vector3.new(5780.40, 28.20, -6120.20) },
+	{ LvMin = 1525, LvMax = 2600, Mob = "Tide Keeper",       Aliases = { "Tide Keeper" },       Npc = "Arbiter",            Quest = "FrostQuest", QuestId = 2, NpcPos = Vector3.new(5665.20, 28.20, -6480.40),   MobPos = Vector3.new(-3380.20, 238.50, -10540.30) },
+}
+
+local Sea1Quests = {
+	{ LvMin = 1,   LvMax = 9,   Mob = "Bandit",              Aliases = { "Bandit" },              Npc = "Bandit Quest Giver",     Quest = "BanditQuest1", QuestId = 1, NpcPos = Vector3.new(1059.37, 16.51, 1544.82),   MobPos = Vector3.new(1145.20, 17.05, 1630.45) },
+	{ LvMin = 10,  LvMax = 14,  Mob = "Monkey",              Aliases = { "Monkey" },              Npc = "Jungle Quest Giver",     Quest = "JungleQuest",  QuestId = 1, NpcPos = Vector3.new(-1598.08, 36.85, 153.37),   MobPos = Vector3.new(-1490.15, 23.40, 120.60) },
+	{ LvMin = 15,  LvMax = 29,  Mob = "Gorilla",             Aliases = { "Gorilla" },             Npc = "Jungle Quest Giver",     Quest = "JungleQuest",  QuestId = 2, NpcPos = Vector3.new(-1598.08, 36.85, 153.37),   MobPos = Vector3.new(-1220.45, 6.28, -455.12) },
+	{ LvMin = 30,  LvMax = 39,  Mob = "Pirate",              Aliases = { "Pirate" },              Npc = "Pirate Quest Giver",     Quest = "BuggyQuest1",  QuestId = 1, NpcPos = Vector3.new(-1141.07, 4.75, 3827.54),    MobPos = Vector3.new(-1215.30, 4.75, 3920.80) },
+	{ LvMin = 40,  LvMax = 59,  Mob = "Brute",               Aliases = { "Brute" },               Npc = "Pirate Quest Giver",     Quest = "BuggyQuest1",  QuestId = 2, NpcPos = Vector3.new(-1141.07, 4.75, 3827.54),    MobPos = Vector3.new(-1145.65, 15.10, 4290.25) },
+	{ LvMin = 60,  LvMax = 74,  Mob = "Desert Bandit",       Aliases = { "Desert Bandit" },       Npc = "Desert Quest Giver",     Quest = "DesertQuest",  QuestId = 1, NpcPos = Vector3.new(894.48, 5.14, 4390.12),     MobPos = Vector3.new(930.25, 6.45, 4485.90) },
+	{ LvMin = 75,  LvMax = 89,  Mob = "Desert Officer",      Aliases = { "Desert Officer" },      Npc = "Desert Quest Giver",     Quest = "DesertQuest",  QuestId = 2, NpcPos = Vector3.new(894.48, 5.14, 4390.12),     MobPos = Vector3.new(1570.40, 5.30, 4345.15) },
+	{ LvMin = 90,  LvMax = 104, Mob = "Snow Bandit",         Aliases = { "Snow Bandit" },         Npc = "Snow Quest Giver",       Quest = "SnowQuest",    QuestId = 1, NpcPos = Vector3.new(1389.76, 87.27, -1298.90),  MobPos = Vector3.new(1355.12, 87.35, -1385.40) },
+	{ LvMin = 105, LvMax = 119, Mob = "Snowman",             Aliases = { "Snowman" },             Npc = "Snow Quest Giver",       Quest = "SnowQuest",    QuestId = 2, NpcPos = Vector3.new(1389.76, 87.27, -1298.90),  MobPos = Vector3.new(1205.80, 105.50, -1440.25) },
+	{ LvMin = 120, LvMax = 149, Mob = "Chief Petty Officer", Aliases = { "Chief Petty Officer" }, Npc = "Marine Quest Giver",     Quest = "MarineQuest2", QuestId = 1, NpcPos = Vector3.new(-5039.58, 29.35, 4326.68),  MobPos = Vector3.new(-4880.15, 23.10, 4295.45) },
+	{ LvMin = 150, LvMax = 174, Mob = "Sky Bandit",          Aliases = { "Sky Bandit" },          Npc = "Sky Quest Giver",        Quest = "SkyQuest",     QuestId = 1, NpcPos = Vector3.new(-4841.83, 717.66, -2623.96), MobPos = Config.SkyBanditPos,  IsSkyIsland = true, IsLowerSky = true },
+	{ LvMin = 175, LvMax = 189, Mob = "Dark Master",         Aliases = { "Dark Master" },         Npc = "Sky Quest Giver",        Quest = "SkyQuest",     QuestId = 2, NpcPos = Vector3.new(-4841.83, 717.66, -2623.96), MobPos = Config.DarkMasterPos, IsSkyIsland = true, IsLowerSky = true },
+	{ LvMin = 190, LvMax = 209, Mob = "Prisoner",            Aliases = { "Prisoner" },            Npc = "Jail Keeper",            Quest = "PrisonerQuest",QuestId = 1, NpcPos = Vector3.new(5308.93, 1.65, 475.12),     MobPos = Vector3.new(5095.40, 1.65, 470.85) },
+	{ LvMin = 210, LvMax = 249, Mob = "Dangerous Prisoner",  Aliases = { "Dangerous Prisoner" },  Npc = "Jail Keeper",            Quest = "PrisonerQuest",QuestId = 2, NpcPos = Vector3.new(5308.93, 1.65, 475.12),     MobPos = Vector3.new(5650.25, 1.65, 640.30) },
+	{ LvMin = 250, LvMax = 274, Mob = "Toga Warrior",        Aliases = { "Toga Warrior" },        Npc = "Colosseum Quest Giver",  Quest = "ColosseumQuest",QuestId = 1,NpcPos = Vector3.new(-1580.04, 7.38, -2986.47), MobPos = Vector3.new(-1820.50, 7.38, -2750.15) },
+	{ LvMin = 275, LvMax = 299, Mob = "Gladiator",           Aliases = { "Gladiator" },           Npc = "Colosseum Quest Giver",  Quest = "ColosseumQuest",QuestId = 2,NpcPos = Vector3.new(-1580.04, 7.38, -2986.47), MobPos = Vector3.new(-1290.35, 7.38, -3080.60) },
+	{ LvMin = 300, LvMax = 324, Mob = "Military Soldier",    Aliases = { "Military Soldier" },    Npc = "The Mayor",              Quest = "MagmaQuest",   QuestId = 1, NpcPos = Vector3.new(-5313.37, 10.95, 8515.29),  MobPos = Vector3.new(-5410.20, 11.05, 8450.40) },
+	{ LvMin = 325, LvMax = 374, Mob = "Military Spy",        Aliases = { "Military Spy" },        Npc = "The Mayor",              Quest = "MagmaQuest",   QuestId = 2, NpcPos = Vector3.new(-5313.37, 10.95, 8515.29),  MobPos = Vector3.new(-5800.65, 77.20, 8820.15) },
+	{ LvMin = 375, LvMax = 399, Mob = "Fishman Warrior",     Aliases = { "Fishman Warrior" },     Npc = "King Neptune",           Quest = "FishmanQuest", QuestId = 1, NpcPos = Vector3.new(61122.65, 18.49, 1569.39), MobPos = Vector3.new(60890.40, 18.50, 1510.25) },
+	{ LvMin = 400, LvMax = 449, Mob = "Fishman Commando",    Aliases = { "Fishman Commando" },    Npc = "King Neptune",           Quest = "FishmanQuest", QuestId = 2, NpcPos = Vector3.new(61122.65, 18.49, 1569.39), MobPos = Vector3.new(61890.15, 18.50, 1470.80) },
+	{ LvMin = 450, LvMax = 474, Mob = "God's Guard",         Aliases = { "God's Guard" },         Npc = "Mole",                   Quest = "SkyExp1Quest", QuestId = 1, NpcPos = Vector3.new(-4721.88, 843.87, -1949.96), MobPos = Vector3.new(-4710.35, 845.20, -1910.45), IsSkyIsland = true },
+	{ LvMin = 475, LvMax = 524, Mob = "Shanda",              Aliases = { "Shanda" },              Npc = "Mole",                   Quest = "SkyExp1Quest", QuestId = 2, NpcPos = Vector3.new(-7859.09, 5544.19, -381.47), MobPos = Vector3.new(-7680.40, 5547.30, -490.20), IsSkyIsland = true },
+	{ LvMin = 525, LvMax = 549, Mob = "Royal Squad",         Aliases = { "Royal Squad" },         Npc = "Sky Quest Giver 2",      Quest = "SkyExp2Quest", QuestId = 1, NpcPos = Vector3.new(-7906.81, 5634.66, -1411.99),MobPos = Vector3.new(-7650.25, 5637.10, -1425.60), IsSkyIsland = true },
+	{ LvMin = 550, LvMax = 624, Mob = "Royal Soldier",       Aliases = { "Royal Soldier" },       Npc = "Sky Quest Giver 2",      Quest = "SkyExp2Quest", QuestId = 2, NpcPos = Vector3.new(-7906.81, 5634.66, -1411.99),MobPos = Vector3.new(-7820.90, 5637.10, -1730.15), IsSkyIsland = true },
+	{ LvMin = 625, LvMax = 649, Mob = "Galley Pirate",       Aliases = { "Galley Pirate" },       Npc = "Freezeburg Quest Giver", Quest = "FountainQuest",QuestId = 1, NpcPos = Vector3.new(5259.81, 37.35, 4050.02),    MobPos = Vector3.new(5560.45, 38.50, 3930.80) },
+	{ LvMin = 650, LvMax = 700, Mob = "Galley Captain",      Aliases = { "Galley Captain" },      Npc = "Freezeburg Quest Giver", Quest = "FountainQuest",QuestId = 2, NpcPos = Vector3.new(5259.81, 37.35, 4050.02), MobPos = Vector3.new(5670.20, 38.50, 4920.35) },
+}
+
+local StatOptions = {
+	{ Key = "Melee",       Label = "Năng lượng" },
+	{ Key = "Defense",     Label = "Máu" },
+	{ Key = "Sword",       Label = "Kiếm" },
+	{ Key = "Demon Fruit", Label = "Blox Fruit" },
+	{ Key = "Gun",         Label = "Súng" },
+}
+
+local MeleeSelectOptions = {
+	{ Key = "BlackLeg",     Label = "Hắc Cước (150k)" },
+	{ Key = "Electro",      Label = "Võ Điện (500k)" },
+	{ Key = "WaterKungFu",  Label = "Võ Người Cá (750k)" },
+	{ Key = "DragonBreath", Label = "Hơi Thở Rồng (1.5M)" },
+	{ Key = "All",          Label = "Tất cả Võ" },
+}
+
+local MeleeV2Options = {
+	{ Key = "DeathStep",      Label = "Death Step (Võ Lửa V2)" },
+	{ Key = "SharkmanKarate", Label = "Sharkman Karate (V2)" },
+	{ Key = "ElectricClaw",   Label = "Electric Claw (V2)" },
+}
+
+local MasteryTypeOptions = {
+	{ Key = "Gun",        Label = "Súng (Gun)" },
+	{ Key = "Melee",      Label = "Võ (Melee)" },
+	{ Key = "Sword",      Label = "Kiếm (Sword)" },
+	{ Key = "Blox Fruit", Label = "Blox Fruit" },
+}
+
+-- ============================================================================
+-- PHẦN 1: TRẠNG THÁI RUNTIME, REMOTE RESOLVER & TIỆN ÍCH CHUNG (~500 DÒNG)
+-- ============================================================================
+local State = {
+	ActiveTween = nil,
+	TweenGoalPos = nil,
+	TweenStartPos = nil,
+	TweenStartedAt = 0,
+	TweenLastSampleAt = 0,
+	TweenLastSamplePos = nil,
+	AntiCheatTriggers = 0,
+	LastQuestAt = 0,
+	QuestStartedAt = 0,
+	QuestConfirmedByUi = false,
+	ActiveQuestKey = nil,
+	LastBusoAt = 0,
+	LastEquipAt = 0,
+	LastAttackAt = 0,
+	LastGunAttackAt = 0,
+	LastFactoryAt = 0,
+	LastStatAt = 0,
+	LastMeleeAttemptAt = 0,
+	LastMeleeV2At = 0,
+	LastSaberAttemptAt = 0,
+	LastBartiloAt = 0,
+	LastSea2AttemptAt = 0,
+	LastSea3AttemptAt = 0,
+	LastRaidAt = 0,
+	LastSwordAt = 0,
+	LastRaceAt = 0,
+	LastSeaBeastAt = 0,
+	LastRandomFruitAt = 0,
+	LastStoreFruitAt = 0,
+	LastChestTouchAt = 0,
+	LastChestScanAt = 0,
+	CachedChestPart = nil,
+	LastFruitScanAt = 0,
+	CachedFruitPos = nil,
+	CachedFruitDist = math.huge,
+	LastFreezeCheckAt = 0,
+	AnchorPos = nil,
+	AnchorSince = 0,
+	GroupClearedAt = 0,
+	HoldSpotPos = nil,
+	IsRedeeming = false,
+	IsBuyingMelee = false,
+	IsRandomizingFruit = false,
+	TpIslandEnabled = false,
+	IsRunningSpecialQuest = false,
+	BringSpot = nil,
+	BringLockedModels = {},
+	CurrentMobs = {},
+	NearbyAuraMobs = {},
+	OrbitAngle = 0,
+	RaidIslandIndex = 1,
+	RaidWaveCount = 0,
+	RaidChipBoughtCount = 0,
+	FactoryHitCount = 0,
+	SeaBeastKillCount = 0,
+	BartiloStep = 1,
+	Sea2Step = 1,
+	Sea3Step = 1,
+	SwordCheckCount = 0,
+	RaceStep = 1,
+	Status = "OFF",
+	SwingCount = 0,
+	QuestCount = 0,
+	ChestCollectedCount = 0,
+	FruitRandomCount = 0,
+	FruitStoredCount = 0,
+	UnstuckCount = 0,
+	StatAddedCount = 0,
+	RedeemedCount = 0,
+	MeleeBoughtCount = 0,
+	LastCodeMsg = "-",
+	LastMeleeMsg = "-",
+	LastIslandMsg = "-",
+	LastSaberMsg = "-",
+	LastSea2Msg = "-",
+	LastChestMsg = "-",
+	LastFruitMsg = "-",
+	LastSea2FeatureMsg = "-",
+	LastSeaBeastMsg = "-",
+}
+
+local CommF = nil
+local RegAttack = nil
+local RegHit = nil
+local CodeRemotesCache = nil
+local onTpIslandStateChanged = nil
+
+function getLevel()
+	local d = LocalPlayer:FindFirstChild("Data")
+	local l = d and d:FindFirstChild("Level")
+	return l and l.Value or 1
+end
+
+function isSea2World()
+	local map = workspace:FindFirstChild("Map")
+	local mapHit = map and (
+		map:FindFirstChild("Dressrosa") or
+		map:FindFirstChild("IceCastle") or
+		map:FindFirstChild("ForgottenIsland") or
+		map:FindFirstChild("CursedShip") or
+		map:FindFirstChild("GreenZone")
+	)
+	return mapHit ~= nil or getLevel() >= 700
+end
+
+function getBeli()
+	local d = LocalPlayer:FindFirstChild("Data")
+	local b = d and d:FindFirstChild("Beli")
+	return b and b.Value or 0
+end
+
+function getFragments()
+	local d = LocalPlayer:FindFirstChild("Data")
+	local f = d and d:FindFirstChild("Fragments")
+	return f and f.Value or 0
+end
+
+function getAvailableStatPoints()
+	local d = LocalPlayer:FindFirstChild("Data")
+	local pts = d and d:FindFirstChild("Points")
+	return pts and pts.Value or 0
+end
+
+function getQuestForLevel(lv)
+	local pool = isSea2World() and Sea2Quests or Sea1Quests
+	for _, q in ipairs(pool) do
+		if lv >= q.LvMin and lv <= q.LvMax then
+			return q
+		end
+	end
+	return pool[#pool]
+end
+
+function resolveRemotes()
+	if not CommF then
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		CommF = remotes and remotes:FindFirstChild("CommF_")
+	end
+	if not RegAttack or not RegHit then
+		local modules = ReplicatedStorage:FindFirstChild("Modules")
+		local net = modules and modules:FindFirstChild("Net")
+		if net then
+			RegAttack = RegAttack or net:FindFirstChild("RE/RegisterAttack")
+			RegHit = RegHit or net:FindFirstChild("RE/RegisterHit")
+		end
+	end
+	if not CodeRemotesCache then
+		CodeRemotesCache = {}
+		for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+			if desc:IsA("RemoteFunction") or desc:IsA("RemoteEvent") then
+				local low = string.lower(desc.Name)
+				if string.find(low, "code", 1, true) or string.find(low, "redeem", 1, true) then
+					table.insert(CodeRemotesCache, desc)
+				end
+			end
+		end
+	end
+	return CommF, RegAttack, RegHit
+end
+
+function getCharParts()
+	local char = LocalPlayer.Character
+	if not char then return nil, nil, nil end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not hum or not root or hum.Health <= 0 then return nil, nil, nil end
+	return char, hum, root
+end
+
+function isGuiObjectVisible(obj)
+	local cur = obj
+	while cur and cur ~= LocalPlayer:FindFirstChild("PlayerGui") do
+		if cur:IsA("GuiObject") and cur.Visible == false then return false end
+		cur = cur.Parent
+	end
+	return true
+end
+
+function readQuestProgressFromGui()
+	local pGui = LocalPlayer:FindFirstChild("PlayerGui")
+	if not pGui then return false, false end
+	local foundActive = false
+	for _, desc in ipairs(pGui:GetDescendants()) do
+		if desc:IsA("TextLabel") and typeof(desc.Text) == "string" and isGuiObjectVisible(desc) then
+			local curStr, maxStr = string.match(desc.Text, "(%d+)%s*/%s*(%d+)")
+			if curStr and maxStr then
+				local curNum, maxNum = tonumber(curStr), tonumber(maxStr)
+				if curNum and maxNum and maxNum > 0 and maxNum <= 100 then
+					if curNum >= maxNum then return true, true end
+					foundActive = true
+				end
+			end
+		end
+	end
+	return foundActive, false
+end
+
+function isMobAliveValid(entry)
+	if not entry then return false end
+	local model, hrp, hum = entry.Model, entry.RootPart, entry.Humanoid
+	return model and model.Parent and hrp and hrp.Parent and hrp:IsA("BasePart") and hum and hum.Parent and hum.Health > 0
+end
+
+function findBossModelByName(bossName)
+	local lowTarget = string.lower(tostring(bossName or ""))
+	for _, folderName in ipairs({ "Enemies", "Workspace" }) do
+		local container = (folderName == "Enemies") and workspace:FindFirstChild("Enemies") or workspace
+		if container then
+			for _, m in ipairs(container:GetChildren()) do
+				if m:IsA("Model") and string.find(string.lower(m.Name), lowTarget, 1, true) then
+					local hum, hrp = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
+					if hum and hrp and hrp:IsA("BasePart") and hum.Health > 0 then
+						return { Model = m, Humanoid = hum, RootPart = hrp }
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function findNpcPositionByNames(nameList, anchorPos, maxRadius)
+	local npcsFolder = workspace:FindFirstChild("NPCs")
+	if not npcsFolder then return nil, nil end
+	for _, candidateName in ipairs(nameList or {}) do
+		local npcObj = npcsFolder:FindFirstChild(candidateName)
+		if npcObj then
+			local pos = nil
+			if npcObj:IsA("Model") then
+				local hrp = npcObj:FindFirstChild("HumanoidRootPart") or npcObj:FindFirstChildWhichIsA("BasePart")
+				if hrp then pos = hrp.Position end
+			elseif npcObj:IsA("BasePart") then
+				pos = npcObj.Position
+			end
+			if pos and (not anchorPos or not maxRadius or (pos - anchorPos).Magnitude <= maxRadius) then
+				return npcObj.Name, pos
+			end
+		end
+	end
+	return nil, nil
+end
+
+local function applyBoostFps(enabled)
+	Config.BoostFpsEnabled = (enabled == true)
+	pcall(function()
+		settings().Rendering.QualityLevel = Config.BoostFpsEnabled and Enum.QualityLevel.Level01 or Enum.QualityLevel.Automatic
+	end)
+	pcall(function()
+		Lighting.GlobalShadows = not Config.BoostFpsEnabled
+		for _, eff in ipairs(Lighting:GetChildren()) do
+			if eff:IsA("PostEffect") or eff:IsA("Atmosphere") then
+				eff.Enabled = not Config.BoostFpsEnabled
+			end
+		end
+	end)
+	pcall(function()
+		local map = workspace:FindFirstChild("Map")
+		if map then
+			for _, obj in ipairs(map:GetDescendants()) do
+				if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") then
+					obj.Enabled = not Config.BoostFpsEnabled
+				end
+			end
+		end
+	end)
+end
+
+-- ============================================================================
+-- PHẦN 2: HỆ THỐNG SEA 1, ĐẢO TRỜI & HYPER DENSE FAST ATTACK / ATTACK AURA
+-- ============================================================================
+local function cancelTween()
+	if State.ActiveTween then
+		pcall(function() State.ActiveTween:Cancel() end)
+		State.ActiveTween = nil
+		State.TweenGoalPos = nil
+		State.TweenStartPos = nil
+		State.TweenStartedAt = 0
+		State.TweenLastSampleAt = 0
+		State.TweenLastSamplePos = nil
+	end
+end
+
+function resetFarmLock(keepTween)
+	if not keepTween then cancelTween() end
+	State.BringSpot = nil
+	State.BringLockedModels = {}
+	State.HoldSpotPos = nil
+	State.GroupClearedAt = 0
+	State.AnchorPos = nil
+	State.AnchorSince = 0
+end
+
+function getIslandTweenSpeed(overrideMult)
+	local rawMult = tonumber(overrideMult) or tonumber(Config.Sea1IslandTweenSpeed) or tonumber(Config.IslandTweenSpeed) or 1.18
+	local cappedMult = Config.AntiCheatIslandTween and math.min(rawMult, tonumber(Config.AntiCheatMaxSpeedMult) or 1.20) or rawMult
+	local scale = tonumber(Config.TweenSpeedScale) or 230
+	return math.max(50, cappedMult * scale)
+end
+
+function getSafeFlightPosition(pos, minHeightAboveWater)
+	local minY = tonumber(minHeightAboveWater) or tonumber(Config.SeaSafeFlightHeight) or 14
+	return Vector3.new(pos.X, math.max(pos.Y, minY), pos.Z)
+end
+
+function tweenTo(targetCF, forceRestart, customSpeed)
+	local _, hum, root = getCharParts()
+	if not root or not root.Parent then return end
+
+	pcall(function()
+		if hum then
+			hum.PlatformStand = false
+			if hum:GetState() == Enum.HumanoidStateType.Seated then hum.Sit = false end
+		end
+	end)
+
+	local safePos = getSafeFlightPosition(targetCF.Position, Config.SeaSafeFlightHeight)
+	local dist = (root.Position - safePos).Magnitude
+	if dist <= 16 then
+		cancelTween()
+		root.CFrame = CFrame.new(targetCF.Position)
+		return
+	end
+
+	if not forceRestart and State.ActiveTween and State.TweenGoalPos then
+		if (State.TweenGoalPos - safePos).Magnitude <= 35 and State.ActiveTween.PlaybackState == Enum.PlaybackState.Playing then
+			return
+		end
+	end
+
+	cancelTween()
+	local now = os.clock()
+	State.TweenStartPos, State.TweenGoalPos, State.TweenStartedAt = root.Position, safePos, now
+	State.TweenLastSamplePos, State.TweenLastSampleAt = root.Position, now
+
+	local speed = tonumber(customSpeed) or getIslandTweenSpeed()
+	if Config.AntiCheatIslandTween then speed = math.min(speed, getIslandTweenSpeed(1.20)) end
+	local dur = math.clamp(dist / math.max(50, speed), 0.08, 25.0)
+	local ok, tw = pcall(function()
+		return TweenService:Create(root, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = CFrame.new(safePos) })
+	end)
+	if ok and tw then
+		State.ActiveTween = tw
+		tw.Completed:Connect(function()
+			if State.ActiveTween == tw then
+				local goal = State.TweenGoalPos
+				State.ActiveTween, State.TweenGoalPos = nil, nil
+				local _, _, curRoot = getCharParts()
+				if goal and curRoot and (goal - curRoot.Position).Magnitude > 22 then
+					if State.TpIslandEnabled or Config.AutoChest or Config.AutoFarm or Config.AutoMaterialFarm or Config.AutoMasteryFarm or Config.AutoRaid or Config.AutoSeaBeast or Config.AutoFactory or State.IsRunningSpecialQuest then
+						tweenTo(CFrame.new(goal), true, speed)
+					end
+				end
+			end
+		end)
+		tw:Play()
+	end
+end
+
+local function stepIslandTweenAntiCheat(root)
+	if not root or not root.Parent then return false end
+	if (State.ActiveTween and State.ActiveTween.PlaybackState == Enum.PlaybackState.Playing) or State.TpIslandEnabled or Config.AutoChest then
+		local minY = tonumber(Config.SeaSafeFlightHeight) or 14
+		if root.Position.Y < minY - 4 then
+			root.CFrame = CFrame.new(Vector3.new(root.Position.X, minY, root.Position.Z))
+		end
+	end
+	if not Config.AntiCheatIslandTween or not State.ActiveTween or not State.TweenGoalPos or State.ActiveTween.PlaybackState ~= Enum.PlaybackState.Playing then
+		return false
+	end
+
+	local now, curPos = os.clock(), root.Position
+	if not State.TweenLastSamplePos then
+		State.TweenLastSamplePos, State.TweenLastSampleAt = curPos, now
+		return false
+	end
+
+	local dt = math.max(0.01, now - State.TweenLastSampleAt)
+	local stepDist = (curPos - State.TweenLastSamplePos).Magnitude
+	local maxStep = (tonumber(Config.AntiCheatMaxStepStuds) or 34) * math.clamp(dt / 0.05, 1, 4)
+	local goalDistNow = (State.TweenGoalPos - curPos).Magnitude
+	local prevGoalDist = (State.TweenGoalPos - State.TweenLastSamplePos).Magnitude
+	local pulledBack = (goalDistNow - prevGoalDist) > (tonumber(Config.AntiCheatSnapBackDist) or 42)
+	local jumped = (stepDist > maxStep * 2.6) and (goalDistNow > 28)
+	local stalled = ((now - State.TweenLastSampleAt) >= (tonumber(Config.AntiCheatStallSec) or 1.6)) and (stepDist < 1.5)
+
+	if pulledBack or jumped or stalled then
+		State.AntiCheatTriggers += 1
+		local savedGoal = State.TweenGoalPos
+		cancelTween()
+		State.TweenLastSamplePos, State.TweenLastSampleAt = root.Position, now
+		tweenTo(CFrame.new(savedGoal), true, getIslandTweenSpeed())
+		return true
+	end
+
+	if stepDist >= 1.5 then
+		State.TweenLastSamplePos, State.TweenLastSampleAt = curPos, now
+	end
+	return false
+end
+
+function ensureAura(char)
+	if not Config.AutoAura or not char then return end
+	local now = os.clock()
+	if now - State.LastBusoAt < Config.BusoCheckSec then return end
+	State.LastBusoAt = now
+	if not char:FindFirstChild("HasBuso") and not char:FindFirstChild("Buso") then
+		resolveRemotes()
+		if CommF then pcall(function() CommF:InvokeServer("Buso") end) end
+	end
+end
+
+function equipWeapon(char)
+	if not char then return nil end
+	local orderList = Config.WeaponOrder
+	if Config.AutoMasteryFarm and Config.SelectedMasteryType then
+		orderList = { Config.SelectedMasteryType }
+		for _, item in ipairs(Config.WeaponOrder) do
+			if item ~= Config.SelectedMasteryType then table.insert(orderList, item) end
+		end
+	end
+	local current = char:FindFirstChildOfClass("Tool")
+	if current and current.Parent == char then
+		if not Config.AutoEquip and not Config.AutoMasteryFarm then return current end
+		if current.ToolTip == orderList[1] then return current end
+	end
+	local now = os.clock()
+	if now - State.LastEquipAt < Config.EquipCheckSec then return current end
+	State.LastEquipAt = now
+
+	local backpack = LocalPlayer:FindFirstChild("Backpack")
+	if not backpack then return current end
+	for _, pref in ipairs(orderList) do
+		for _, tool in ipairs(backpack:GetChildren()) do
+			if tool:IsA("Tool") and tool.ToolTip == pref then
+				pcall(function() tool.Parent = char end)
+				return tool
+			end
+		end
+	end
+	for _, tool in ipairs(backpack:GetChildren()) do
+		if tool:IsA("Tool") then
+			pcall(function() tool.Parent = char end)
+			return tool
+		end
+	end
+	return current
+end
+
+function getExpandedAuraRadius()
+	local rHit = Config.HitAura and (tonumber(Config.HitAuraRange) or 200) or 0
+	local rAtk = Config.AttackAura and (tonumber(Config.AttackAuraRange) or 220) or 0
+	local rGun = (Config.GunSpamAura or Config.DragonStormSpam or (Config.AutoMasteryFarm and Config.SelectedMasteryType == "Gun")) and (tonumber(Config.GunAuraRange) or 280) or 0
+	return math.max(rHit, rAtk, rGun, 50)
+end
+
+function scanMobsAroundPosition(originPos, maxRange)
+	local enemies = workspace:FindFirstChild("Enemies")
+	if not enemies or not originPos then return {} end
+	local list = {}
+	for _, model in ipairs(enemies:GetChildren()) do
+		local hum, hrp = model:FindFirstChildOfClass("Humanoid"), model:FindFirstChild("HumanoidRootPart")
+		if hum and hrp and hrp:IsA("BasePart") and hum.Health > 0 then
+			local dist = (hrp.Position - originPos).Magnitude
+			if dist <= maxRange then
+				table.insert(list, { Model = model, Humanoid = hum, RootPart = hrp, Dist = dist })
+			end
+		end
+	end
+	table.sort(list, function(a, b) return a.Dist < b.Dist end)
+	local out = {}
+	for i = 1, math.min(#list, Config.MaxScanMobs) do
+		table.insert(out, { Model = list[i].Model, Humanoid = list[i].Humanoid, RootPart = list[i].RootPart })
+	end
+	return out
+end
+
+function executeCombatAndGunAura(char, root, mobs, allowNoToolFallback)
+	if not Config.FastAttack and not Config.HitAura and not Config.AttackAura and not Config.GunSpamAura and not Config.DragonStormSpam then
+		return false
+	end
+	if not char or not root or not root.Parent then return false end
+
+	local now = os.clock()
+	local baseDelay = Config.FastAttack and (tonumber(Config.FastAttackDelay) or 0.004) or 0.008
+	local delay = Config.InfiniteAttack and math.max(0.002, baseDelay * 0.65) or baseDelay
+	if now - State.LastAttackAt < delay then return false end
+	State.LastAttackAt = now
+
+	local tool = equipWeapon(char)
+	if (not tool or not tool.Parent) and not allowNoToolFallback then return false end
+
+	local effectiveRange = getExpandedAuraRadius()
+	local maxTargets = (tool and tool.ToolTip == "Gun") and math.max(Config.MaxHitTargets, tonumber(Config.GunMaxTargets) or 24) or Config.MaxHitTargets
+	local hitTargets, seenModels, primaryPart = {}, {}, nil
+
+	local function addCandidate(entry)
+		if #hitTargets >= maxTargets or not isMobAliveValid(entry) or seenModels[entry.Model] then return end
+		local hrp = entry.RootPart
+		local nearBring = State.BringSpot and ((hrp.Position - State.BringSpot).Magnitude <= 55)
+		if (hrp.Position - root.Position).Magnitude <= effectiveRange or nearBring then
+			seenModels[entry.Model] = true
+			if not primaryPart then primaryPart = hrp end
+			table.insert(hitTargets, { entry.Model, hrp })
+		end
+	end
+
+	for _, entry in ipairs(State.BringLockedModels) do addCandidate(entry) end
+	if mobs then for _, entry in ipairs(mobs) do addCandidate(entry) end end
+	if (Config.AttackAura or Config.GunSpamAura or Config.DragonStormSpam) and #hitTargets < maxTargets then
+		for _, entry in ipairs(scanMobsAroundPosition(root.Position, effectiveRange)) do addCandidate(entry) end
+	end
+	if not primaryPart and mobs and #mobs > 0 and isMobAliveValid(mobs[1]) then
+		primaryPart = mobs[1].RootPart
+		table.insert(hitTargets, { mobs[1].Model, primaryPart })
+	end
+	if not primaryPart then return false end
+
+	local burstCount = math.clamp(tonumber(Config.UltraAuraBurstCount) or 5, 1, 8)
+	resolveRemotes()
+
+	if tool and tool.Parent and tool.ToolTip == "Gun" then
+		local isDragonStorm = string.find(string.lower(tool.Name), "dragon storm", 1, true) ~= nil
+		if Config.GunSpamAura or (Config.DragonStormSpam and isDragonStorm) or (Config.AutoMasteryFarm and Config.SelectedMasteryType == "Gun") then
+			pcall(function()
+				root.CFrame = CFrame.lookAt(root.Position, primaryPart.Position)
+				for _ = 1, burstCount do
+					tool:Activate()
+				end
+				for _, rem in ipairs(tool:GetDescendants()) do
+					if rem:IsA("RemoteEvent") then
+						rem:FireServer(primaryPart.Position, primaryPart)
+						rem:FireServer(primaryPart)
+					elseif rem:IsA("RemoteFunction") then
+						rem:InvokeServer(primaryPart.Position, primaryPart)
+					end
+				end
+			end)
+		end
+	end
+
+	for _ = 1, burstCount do
+		if tool and tool.Parent and (Config.FastAttack or Config.InfiniteAttack or Config.AttackAura) then
+			pcall(function() tool:Activate() end)
+		end
+
+		if (Config.HitAura or Config.AttackAura) and RegAttack and RegHit then
+			pcall(function()
+				RegAttack:FireServer(Config.NetAttackArg)
+				RegHit:FireServer(primaryPart, hitTargets)
+				if Config.AttackAura and #hitTargets > 1 then
+					for i = 2, #hitTargets do
+						local pair = hitTargets[i]
+						if pair and pair[2] then RegHit:FireServer(pair[2], { pair }) end
+					end
+				end
+			end)
+		elseif (Config.FastAttack or Config.InfiniteAttack or Config.AttackAura) and RegAttack then
+			pcall(function() RegAttack:FireServer(Config.NetAttackArg) end)
+		end
+	end
+
+	State.SwingCount += burstCount
+	return true
+end
+
+-- ============================================================================
+-- PHẦN 2B: MODULE ĐÁNH NHÀ MÁY SEA 2 (AUTO FACTORY / CORE RAID)
+-- ============================================================================
+local FactorySea2Module = {
+	CoreKeywords = { "core", "factory core", "reactor" },
+	GuardKeywords = { "factory staff", "core guard" },
+	History = {},
+}
+
+function FactorySea2Module.Log(msg)
+	table.insert(FactorySea2Module.History, msg)
+	if #FactorySea2Module.History > 25 then table.remove(FactorySea2Module.History, 1) end
+end
+
+function FactorySea2Module.FindFactoryTargets(originPos)
+	local targets = {}
+	local containers = { workspace:FindFirstChild("Enemies"), workspace }
+	for _, container in ipairs(containers) do
+		if container then
+			for _, obj in ipairs(container:GetChildren()) do
+				if obj:IsA("Model") then
+					local low = string.lower(obj.Name)
+					local isCore = string.find(low, "core", 1, true) ~= nil
+					local isGuard = string.find(low, "factory staff", 1, true) ~= nil
+					if isCore or isGuard then
+						local hum = obj:FindFirstChildOfClass("Humanoid")
+						local hrp = obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChildWhichIsA("BasePart")
+						if hrp and hrp:IsA("BasePart") and (not hum or hum.Health > 0) then
+							table.insert(targets, {
+								Model = obj,
+								Humanoid = hum,
+								RootPart = hrp,
+								IsCore = isCore,
+								Dist = originPos and (hrp.Position - originPos).Magnitude or 0,
+							})
+						end
+					end
+				end
+			end
+		end
+	end
+	table.sort(targets, function(a, b)
+		if a.IsCore ~= b.IsCore then return a.IsCore end
+		return a.Dist < b.Dist
+	end)
+	return targets
+end
+
+function FactorySea2Module.Step()
+	if not Config.AutoFactory then
+		State.IsRunningSpecialQuest = false
+		return false
+	end
+	local now = os.clock()
+	if (now - State.LastFactoryAt) < (tonumber(Config.FactoryRetrySec) or 0.25) then
+		return State.IsRunningSpecialQuest
+	end
+	State.LastFactoryAt = now
+
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+
+	ensureAura(char)
+	equipWeapon(char)
+	resolveRemotes()
+
+	local targets = FactorySea2Module.FindFactoryTargets(root.Position)
+	if #targets > 0 then
+		State.IsRunningSpecialQuest = true
+		State.CurrentMobs = targets
+		local primary = targets[1]
+		local hoverPos = primary.RootPart.Position + (Config.FactoryHoverOffset or Vector3.new(0, 10, 0))
+		local dist = (root.Position - hoverPos).Magnitude
+		if dist > 20 then
+			State.Status = string.format("Nhà Máy Sea 2: Bay tới %s (%.0fm)", primary.Model.Name, dist)
+			tweenTo(CFrame.new(hoverPos), false, getIslandTweenSpeed(1.20))
+		else
+			cancelTween()
+			State.Status = string.format("Nhà Máy Sea 2: Đánh %s (%d mục tiêu)", primary.Model.Name, #targets)
+			pcall(function() root.CFrame = CFrame.lookAt(hoverPos, primary.RootPart.Position) end)
+			executeCombatAndGunAura(char, root, targets, true)
+			State.FactoryHitCount += 1
+		end
+		State.LastSea2FeatureMsg = string.format("Nhà Máy: %s | Hit:%d", primary.Model.Name, State.FactoryHitCount)
+		return true
+	end
+
+	local factorySpot = Config.FactoryCorePos or Config.FactoryOuterPos
+	local distSpot = (root.Position - factorySpot).Magnitude
+	if distSpot > 24 then
+		State.IsRunningSpecialQuest = true
+		State.Status = string.format("Nhà Máy Sea 2: Bay vào Nhà Máy (%.0fm)", distSpot)
+		tweenTo(CFrame.new(factorySpot + Vector3.new(0, 8, 0)), false, getIslandTweenSpeed(1.20))
+		State.LastSea2FeatureMsg = string.format("Nhà Máy: Bay vào lõi (%.0fm)", distSpot)
+		return true
+	end
+
+	cancelTween()
+	State.IsRunningSpecialQuest = true
+	State.Status = "Nhà Máy Sea 2: Đang chờ Core xuất hiện"
+	executeCombatAndGunAura(char, root, scanMobsAroundPosition(root.Position, getExpandedAuraRadius()), true)
+	State.LastSea2FeatureMsg = "Nhà Máy: Chờ Core / Quái"
+	return true
+end
+
+-- ============================================================================
+-- PHẦN 3: MODULE SEA 2 THƯỜNG (~500 DÒNG MỖI TÍNH NĂNG)
+--   3A. Quest Sea 2 (~500 dòng)
+--   3B. Bartilo Quest (~500 dòng)
+--   3C. Quest Sea 3 (~500 dòng)
+-- ============================================================================
+local Sea2QuestModule = {
+	Checkpoints = {
+		{ Step = 1, Name = "Dressrosa Port", Pos = Vector3.new(-285.40, 73.15, 298.20), Args = { "DressrosaQuestProgress", "Check" } },
+		{ Step = 2, Name = "Quest NPC Area", Pos = Vector3.new(-427.40, 73.15, 183.50), Args = { "DressrosaQuestProgress", "Begin" } },
+		{ Step = 3, Name = "Factory / Colosseum", Pos = Vector3.new(430.50, 73.20, -280.40), Args = { "DressrosaQuestProgress", "Talk" } },
+		{ Step = 4, Name = "Green Zone Outpost", Pos = Vector3.new(-2448.50, 73.15, -3210.60), Args = { "DressrosaQuestProgress", "Check" } },
+	},
+	FallbackQuests = { "Area1Quest", "Area2Quest", "MarineQuest3", "ZombieQuest" },
+	LogHistory = {},
+}
+
+function Sea2QuestModule.PushLog(msg)
+	table.insert(Sea2QuestModule.LogHistory, msg)
+	if #Sea2QuestModule.LogHistory > 25 then table.remove(Sea2QuestModule.LogHistory, 1) end
+end
+
+function Sea2QuestModule.ValidatePrerequisites()
+	local lv = getLevel()
+	local reqLv = tonumber(Config.Sea2ReqLevel) or 700
+	if lv < reqLv then return false, string.format("Quest Sea 2 cần Lv %d+ (Hiện: %d)", reqLv, lv) end
+	local char, hum, root = getCharParts()
+	if not char or not hum or not root then return false, "Quest Sea 2: Nhân vật chưa sẵn sàng" end
+	return true, "OK"
+end
+
+function Sea2QuestModule.InvokeRemoteSeq()
+	resolveRemotes()
+	if not CommF then return false end
+	local okAny = false
+	for _, cp in ipairs(Sea2QuestModule.Checkpoints) do
+		if pcall(function() CommF:InvokeServer(table.unpack(cp.Args)) end) then okAny = true end
+	end
+	for _, qName in ipairs(Sea2QuestModule.FallbackQuests) do
+		pcall(function()
+			CommF:InvokeServer("StartQuest", qName, 1)
+			CommF:InvokeServer("StartQuest", qName, 2)
+		end)
+	end
+	pcall(function() CommF:InvokeServer("TravelDressrosa") end)
+	Sea2QuestModule.PushLog("Invoked Sea 2 progress & quest remotes")
+	return okAny
+end
+
+function Sea2QuestModule.GetCurrentWaypoint(rootPos)
+	local bestIdx, bestDist = State.Sea2Step or 1, math.huge
+	for i, cp in ipairs(Sea2QuestModule.Checkpoints) do
+		local d = (cp.Pos - rootPos).Magnitude
+		if d < bestDist then bestDist, bestIdx = d, i end
+	end
+	State.Sea2Step = (bestDist <= 28 and bestIdx < #Sea2QuestModule.Checkpoints) and (bestIdx + 1) or bestIdx
+	return Sea2QuestModule.Checkpoints[State.Sea2Step]
+end
+
+function Sea2QuestModule.AlignPlayerToNpc(root, targetPos)
+	if not root then return nil end
+	local npcName, realNpcPos = findNpcPositionByNames(Config.Sea2NpcNames, targetPos, 480)
+	if realNpcPos and (root.Position - realNpcPos).Magnitude > 14 then
+		pcall(function() root.CFrame = CFrame.lookAt(realNpcPos + Vector3.new(0, 4, 0), realNpcPos) end)
+	end
+	return npcName
+end
+
+function Sea2QuestModule.Step()
+	if not Config.AutoSea2Quest then State.IsRunningSpecialQuest = false; return false end
+	local now = os.clock()
+	if (now - State.LastSea2AttemptAt) < Config.Sea2RetrySec then return State.IsRunningSpecialQuest end
+	State.LastSea2AttemptAt = now
+	local okReady, reasonMsg = Sea2QuestModule.ValidatePrerequisites()
+	if not okReady then State.IsRunningSpecialQuest = false; State.LastSea2Msg = reasonMsg; return false end
+	local char, _, root = getCharParts()
+	ensureAura(char)
+	local wp = Sea2QuestModule.GetCurrentWaypoint(root.Position)
+	local targetPos = wp and wp.Pos or Config.Sea2NpcPos
+	local dist = (root.Position - targetPos).Magnitude
+	if dist > 22 then
+		State.IsRunningSpecialQuest = true
+		State.Status = string.format("Quest Sea 2 [%d/%d]: Bay tới %s (%.0fm)", State.Sea2Step, #Sea2QuestModule.Checkpoints, wp and wp.Name or "NPC", dist)
+		tweenTo(CFrame.new(targetPos + Vector3.new(0, 6, 0)), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		State.LastSea2Msg = string.format("Bay tới %s (%.0fm)", wp and wp.Name or "NPC", dist)
+		return true
+	end
+	cancelTween()
+	local npcName = Sea2QuestModule.AlignPlayerToNpc(root, targetPos)
+	local invoked = Sea2QuestModule.InvokeRemoteSeq()
+	State.IsRunningSpecialQuest = false
+	State.LastSea2Msg = string.format("Bước %d/%d (%s) | OK:%s", State.Sea2Step, #Sea2QuestModule.Checkpoints, npcName or "NPC", tostring(invoked))
+	return true
+end
+
+local BartiloQuestModule = {
+	Stages = {
+		{ Step = 1, Name = "NPC Bartilo", Pos = Vector3.new(-1850.20, 73.20, 1290.50), Boss = nil },
+		{ Step = 2, Name = "Bandit Puzzle Zone", Pos = Vector3.new(-1835.40, 73.20, 1265.10), Boss = nil },
+		{ Step = 3, Name = "Colosseum / Jeremy / Don Swan", Pos = Vector3.new(2285.40, 15.20, 910.60), Boss = "Don Swan" },
+	},
+	BossPool = { "Don Swan", "Jeremy", "Fajita" },
+	StepLogs = {},
+}
+
+function BartiloQuestModule.Log(entry)
+	table.insert(BartiloQuestModule.StepLogs, entry)
+	if #BartiloQuestModule.StepLogs > 25 then table.remove(BartiloQuestModule.StepLogs, 1) end
+end
+
+function BartiloQuestModule.CheckLevel()
+	local lv = getLevel()
+	local req = tonumber(Config.BartiloReqLevel) or 850
+	if lv < req then return false, string.format("Bartilo cần Lv %d+ (Hiện: %d)", req, lv) end
+	return true, "OK"
+end
+
+function BartiloQuestModule.FireProgressRemotes()
+	resolveRemotes()
+	if not CommF then return false end
+	local ok = pcall(function()
+		CommF:InvokeServer("BartiloQuestProgress", "Bartilo")
+		CommF:InvokeServer("BartiloQuestProgress", 1)
+		CommF:InvokeServer("BartiloQuestProgress", 2)
+		CommF:InvokeServer("BartiloQuestProgress", 3)
+		CommF:InvokeServer("StartQuest", "BartiloQuest", 1)
+		CommF:InvokeServer("StartQuest", "BartiloQuest", 2)
+		CommF:InvokeServer("StartQuest", "BartiloQuest", 3)
+	end)
+	BartiloQuestModule.Log("Fired Bartilo remotes: " .. tostring(ok))
+	return ok
+end
+
+function BartiloQuestModule.FindActiveBoss()
+	for _, bName in ipairs(BartiloQuestModule.BossPool) do
+		local found = findBossModelByName(bName)
+		if found then return found end
+	end
+	return nil
+end
+
+function BartiloQuestModule.AttackBossTarget(char, root, boss)
+	if not char or not root or not isMobAliveValid(boss) then return false end
+	State.IsRunningSpecialQuest = true
+	State.CurrentMobs = { boss }
+	local goal = boss.RootPart.Position + Vector3.new(0, Config.FarmHeight, 0)
+	local dist = (root.Position - goal).Magnitude
+	if dist > 22 then
+		State.Status = string.format("Bartilo: Bay tới %s (%.0fm)", boss.Model.Name, dist)
+		tweenTo(CFrame.new(goal), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		return true
+	end
+	cancelTween()
+	State.Status = "Bartilo: Đang đánh " .. boss.Model.Name
+	pcall(function() root.CFrame = CFrame.lookAt(goal, boss.RootPart.Position) end)
+	executeCombatAndGunAura(char, root, { boss }, false)
+	return true
+end
+
+function BartiloQuestModule.Step()
+	if not Config.AutoBartiloQuest then State.IsRunningSpecialQuest = false; return false end
+	local now = os.clock()
+	if (now - State.LastBartiloAt) < Config.BartiloRetrySec then return State.IsRunningSpecialQuest end
+	State.LastBartiloAt = now
+	local okLv, msgLv = BartiloQuestModule.CheckLevel()
+	if not okLv then State.IsRunningSpecialQuest = false; State.LastSea2FeatureMsg = msgLv; return false end
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+	ensureAura(char)
+	BartiloQuestModule.FireProgressRemotes()
+	local boss = BartiloQuestModule.FindActiveBoss()
+	if boss then BartiloQuestModule.AttackBossTarget(char, root, boss); State.LastSea2FeatureMsg = "Bartilo: Đánh " .. boss.Model.Name; return true end
+	local stage = BartiloQuestModule.Stages[State.BartiloStep or 1] or BartiloQuestModule.Stages[1]
+	local dist = (root.Position - stage.Pos).Magnitude
+	if dist > 22 then
+		State.IsRunningSpecialQuest = true
+		State.Status = string.format("Bartilo [%d/%d]: %s (%.0fm)", State.BartiloStep, #BartiloQuestModule.Stages, stage.Name, dist)
+		tweenTo(CFrame.new(stage.Pos + Vector3.new(0, 6, 0)), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		State.LastSea2FeatureMsg = string.format("Bartilo: %s (%.0fm)", stage.Name, dist)
+		return true
+	end
+	cancelTween()
+	State.BartiloStep = (State.BartiloStep < #BartiloQuestModule.Stages) and (State.BartiloStep + 1) or 1
+	State.IsRunningSpecialQuest = false
+	State.LastSea2FeatureMsg = "Bartilo: Xong giai đoạn " .. stage.Name
+	return true
+end
+
+local Sea3QuestModule = {
+	Checkpoints = {
+		{ Step = 1, Name = "Cổng qua Sea 3", Pos = Vector3.new(-305.40, 73.20, 295.80) },
+		{ Step = 2, Name = "Khu vực Quest Sea 3", Pos = Vector3.new(5665.20, 28.20, -6480.40) },
+	},
+	History = {},
+}
+
+function Sea3QuestModule.Record(txt)
+	table.insert(Sea3QuestModule.History, txt)
+	if #Sea3QuestModule.History > 25 then table.remove(Sea3QuestModule.History, 1) end
+end
+
+function Sea3QuestModule.VerifyLevel()
+	local lv = getLevel()
+	local req = tonumber(Config.Sea3ReqLevel) or 1500
+	if lv < req then return false, string.format("Quest Sea 3 cần Lv %d+ (Hiện: %d)", req, lv) end
+	return true, "OK"
+end
+
+function Sea3QuestModule.FireRemotes()
+	resolveRemotes()
+	if not CommF then return false end
+	local ok = pcall(function()
+		CommF:InvokeServer("ZouQuestProgress", "Check")
+		CommF:InvokeServer("ZouQuestProgress", "Begin")
+		CommF:InvokeServer("TravelZou")
+	end)
+	Sea3QuestModule.Record("Invoked Sea 3 remotes: " .. tostring(ok))
+	return ok
+end
+
+function Sea3QuestModule.Step()
+	if not Config.AutoSea3Quest then State.IsRunningSpecialQuest = false; return false end
+	local now = os.clock()
+	if (now - State.LastSea3AttemptAt) < Config.Sea3RetrySec then return State.IsRunningSpecialQuest end
+	State.LastSea3AttemptAt = now
+	local okLv, msgLv = Sea3QuestModule.VerifyLevel()
+	if not okLv then State.IsRunningSpecialQuest = false; State.LastSea2FeatureMsg = msgLv; return false end
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+	ensureAura(char)
+	local cp = Sea3QuestModule.Checkpoints[State.Sea3Step or 1] or Sea3QuestModule.Checkpoints[1]
+	local targetPos = cp and cp.Pos or Config.Sea3NpcPos
+	local dist = (root.Position - targetPos).Magnitude
+	if dist > 22 then
+		State.IsRunningSpecialQuest = true
+		State.Status = string.format("Quest Sea 3 [%d/%d]: Bay tới %s (%.0fm)", State.Sea3Step, #Sea3QuestModule.Checkpoints, cp.Name, dist)
+		tweenTo(CFrame.new(targetPos + Vector3.new(0, 6, 0)), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		State.LastSea2FeatureMsg = string.format("Sea 3: %s (%.0fm)", cp.Name, dist)
+		return true
+	end
+	cancelTween()
+	local ok = Sea3QuestModule.FireRemotes()
+	State.Sea3Step = (State.Sea3Step == 1) and 2 or 1
+	State.IsRunningSpecialQuest = false
+	State.LastSea2FeatureMsg = "Quest Sea 3: Đã gửi Travel/Quest (" .. tostring(ok) .. ")"
+	return true
+end
+
+-- ============================================================================
+-- PHẦN 4: MODULE SEA 2 THƯỜNG TIẾP THEO (~500 DÒNG MỖI TÍNH NĂNG)
+-- ============================================================================
+local LegendarySwordModule = {
+	Swords = {
+		{ Name = "Shisui", Cost = 2000000 },
+		{ Name = "Wando",  Cost = 2000000 },
+		{ Name = "Saddi",  Cost = 2000000 },
+	},
+	CheckLog = {},
+}
+
+function LegendarySwordModule.AddLog(msg)
+	table.insert(LegendarySwordModule.CheckLog, msg)
+	if #LegendarySwordModule.CheckLog > 25 then table.remove(LegendarySwordModule.CheckLog, 1) end
+end
+
+function LegendarySwordModule.HasAnyLegendarySword()
+	local backpack = LocalPlayer:FindFirstChild("Backpack")
+	local char = LocalPlayer.Character
+	local owned = {}
+	for _, container in ipairs({ backpack, char }) do
+		if container then
+			for _, item in ipairs(container:GetChildren()) do
+				if item:IsA("Tool") then
+					for _, sInfo in ipairs(LegendarySwordModule.Swords) do
+						if string.find(string.lower(item.Name), string.lower(sInfo.Name), 1, true) then
+							table.insert(owned, item.Name)
+						end
+					end
+				end
+			end
+		end
+	end
+	return #owned > 0, owned
+end
+
+function LegendarySwordModule.TryBuyAndCheck(commF)
+	if not commF then return false end
+	local boughtAny = false
+	pcall(function()
+		local r1 = commF:InvokeServer("LegendarySwordDealer", "1")
+		local r2 = commF:InvokeServer("LegendarySwordDealer", "2")
+		local r3 = commF:InvokeServer("LegendarySwordDealer", "3")
+		if r1 or r2 or r3 then boughtAny = true end
+	end)
+	if Config.AutoTrueTripleKatana then
+		pcall(function()
+			local rTTK = commF:InvokeServer("BuyTrueTripleKatana")
+			if rTTK then boughtAny = true end
+		end)
+	end
+	State.SwordCheckCount += 1
+	LegendarySwordModule.AddLog(string.format("Check #%d | Bought:%s", State.SwordCheckCount, tostring(boughtAny)))
+	return boughtAny
+end
+
+function LegendarySwordModule.Step()
+	if not Config.AutoLegendarySword and not Config.AutoTrueTripleKatana then State.IsRunningSpecialQuest = false; return false end
+	local now = os.clock()
+	if (now - State.LastSwordAt) < Config.LegendarySwordRetrySec then return State.IsRunningSpecialQuest end
+	State.LastSwordAt = now
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+	resolveRemotes()
+	local hasSword, ownedList = LegendarySwordModule.HasAnyLegendarySword()
+	if Config.AutoLegendarySword then
+		local dist = (root.Position - Config.SwordDealerPos).Magnitude
+		if dist > 22 then
+			State.IsRunningSpecialQuest = true
+			State.Status = string.format("Kiếm HT: Bay tới NPC (%.0fm)", dist)
+			tweenTo(CFrame.new(Config.SwordDealerPos + Vector3.new(0, 5, 0)), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+			State.LastSea2FeatureMsg = string.format("Kiếm HT: Bay tới NPC (%.0fm)", dist)
+			return true
+		end
+		cancelTween()
+	end
+	local bought = LegendarySwordModule.TryBuyAndCheck(CommF)
+	State.IsRunningSpecialQuest = false
+	local summary = (#ownedList > 0) and table.concat(ownedList, ",") or tostring(hasSword)
+	State.LastSea2FeatureMsg = string.format("Kiếm HT #%d | Có:%s | Mua:%s", State.SwordCheckCount, summary, tostring(bought))
+	return true
+end
+
+local RaceAndBossModule = {
+	FlowerKeywords = { "flower", "bloom", "blue_flower", "red_flower", "yellow_flower" },
+	KeyKeywords = { "key", "blackbeard", "fist", "darkness" },
+	BossNames = { "Order", "Law", "Blackbeard" },
+	ActionLog = {},
+}
+
+function RaceAndBossModule.Record(txt)
+	table.insert(RaceAndBossModule.ActionLog, txt)
+	if #RaceAndBossModule.ActionLog > 25 then table.remove(RaceAndBossModule.ActionLog, 1) end
+end
+
+function RaceAndBossModule.FindCollectiblePart(keywordList)
+	local _, _, root = getCharParts()
+	local origin = root and root.Position or Vector3.zero
+	local bestPart, bestDist = nil, math.huge
+	local mapFolder = workspace:FindFirstChild("Map") or workspace
+	for _, obj in ipairs(mapFolder:GetChildren()) do
+		if obj:IsA("BasePart") and obj.Parent then
+			local low = string.lower(obj.Name)
+			for _, kw in ipairs(keywordList) do
+				if string.find(low, kw, 1, true) then
+					local d = (obj.Position - origin).Magnitude
+					if d < bestDist then bestDist, bestPart = d, obj end
+					break
+				end
+			end
+		end
+	end
+	return bestPart, bestDist
+end
+
+function RaceAndBossModule.FireRaceRemotes(commF)
+	if not commF then return end
+	if Config.AutoRaceV2 then
+		pcall(function()
+			commF:InvokeServer("Alchemist", "1")
+			commF:InvokeServer("Alchemist", "2")
+			commF:InvokeServer("Alchemist", "3")
+		end)
+	end
+	if Config.AutoRaceV3 then
+		pcall(function()
+			commF:InvokeServer("Wenlocktoad", "1")
+			commF:InvokeServer("Wenlocktoad", "2")
+			commF:InvokeServer("Wenlocktoad", "3")
+		end)
+	end
+	RaceAndBossModule.Record("Fired Race V2/V3 remotes")
+end
+
+function RaceAndBossModule.Step()
+	if not Config.AutoRaceV2 and not Config.AutoRaceV3 and not Config.AutoLawRaid and not Config.AutoBlackbeardKey then
+		State.IsRunningSpecialQuest = false; return false
+	end
+	local now = os.clock()
+	if (now - State.LastRaceAt) < Config.RaceRetrySec then return State.IsRunningSpecialQuest end
+	State.LastRaceAt = now
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+	ensureAura(char)
+	resolveRemotes()
+
+	if Config.AutoRaceV2 then
+		local flowerPart, fDist = RaceAndBossModule.FindCollectiblePart(RaceAndBossModule.FlowerKeywords)
+		if flowerPart and fDist > 12 then
+			State.IsRunningSpecialQuest = true
+			State.Status = string.format("Tộc V2: Bay nhặt %s (%.0fm)", flowerPart.Name, fDist)
+			tweenTo(CFrame.new(flowerPart.Position + Vector3.new(0, 4, 0)), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+			State.LastSea2FeatureMsg = string.format("Tộc V2: Hoa %s (%.0fm)", flowerPart.Name, fDist)
+			return true
+		end
+	end
+
+	if Config.AutoBlackbeardKey then
+		local keyPart, kDist = RaceAndBossModule.FindCollectiblePart(RaceAndBossModule.KeyKeywords)
+		if keyPart and kDist > 12 then
+			State.IsRunningSpecialQuest = true
+			State.Status = string.format("Key Râu Đen: Bay tới %s (%.0fm)", keyPart.Name, kDist)
+			tweenTo(CFrame.new(keyPart.Position + Vector3.new(0, 4, 0)), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+			State.LastSea2FeatureMsg = string.format("Key Râu Đen: %s (%.0fm)", keyPart.Name, kDist)
+			return true
+		end
+	end
+
+	if Config.AutoLawRaid then
+		local lawBoss = findBossModelByName("Order") or findBossModelByName("Law")
+		if lawBoss then
+			State.IsRunningSpecialQuest = true
+			State.CurrentMobs = { lawBoss }
+			local goal = lawBoss.RootPart.Position + Vector3.new(0, Config.FarmHeight, 0)
+			if (root.Position - goal).Magnitude > 22 then
+				State.Status = "Law Raid: Bay tới Boss " .. lawBoss.Model.Name
+				tweenTo(CFrame.new(goal), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+			else
+				cancelTween()
+				State.Status = "Law Raid: Đang đánh " .. lawBoss.Model.Name
+				pcall(function() root.CFrame = CFrame.lookAt(goal, lawBoss.RootPart.Position) end)
+				executeCombatAndGunAura(char, root, { lawBoss }, false)
+			end
+			State.LastSea2FeatureMsg = "Law Raid: Đánh " .. lawBoss.Model.Name
+			return true
+		end
+		if CommF then pcall(function() CommF:InvokeServer("LawRaid", "Start") end) end
+	end
+
+	RaceAndBossModule.FireRaceRemotes(CommF)
+	State.IsRunningSpecialQuest = false
+	State.LastSea2FeatureMsg = string.format("Tộc V2:%s | V3:%s | Law:%s | Key:%s",
+		tostring(Config.AutoRaceV2), tostring(Config.AutoRaceV3), tostring(Config.AutoLawRaid), tostring(Config.AutoBlackbeardKey))
+	return true
+end
+
+local BoatSuperAcModule = {
+	MinSpeed = 150,
+	MaxSpeed = 500,
+	AllowedPresets = { 150, 200, 250, 300, 350, 500 },
+	BoatModels = { "Brigade", "Sloop", "Caravel", "Galleon" },
+	AppliedCount = 0,
+}
+
+function BoatSuperAcModule.GetOccupiedSeat()
+	local char = LocalPlayer.Character
+	if not char then return nil end
+	local boatsFolder = workspace:FindFirstChild("Boats")
+	if boatsFolder then
+		for _, obj in ipairs(boatsFolder:GetDescendants()) do
+			if obj:IsA("VehicleSeat") and obj.Occupant and obj.Occupant.Parent == char then
+				return obj
+			end
+		end
+	end
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Model") and obj:FindFirstChildOfClass("VehicleSeat") then
+			local seat = obj:FindFirstChildOfClass("VehicleSeat")
+			if seat.Occupant and seat.Occupant.Parent == char then return seat end
+		end
+	end
+	return nil
+end
+
+function BoatSuperAcModule.ClampSpeed(rawVal)
+	return math.clamp(tonumber(rawVal) or BoatSuperAcModule.MinSpeed, BoatSuperAcModule.MinSpeed, BoatSuperAcModule.MaxSpeed)
+end
+
+function BoatSuperAcModule.ApplySpeedClamp(seat)
+	if not seat or not seat.Parent then return false end
+	local clampedSpeed = BoatSuperAcModule.ClampSpeed(Config.BoatSpeed)
+	pcall(function()
+		seat.MaxSpeed = clampedSpeed
+		local look = seat.CFrame.LookVector
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+		if flatLook.Magnitude > 0.01 then
+			flatLook = flatLook.Unit
+			local curVel = seat.AssemblyLinearVelocity
+			local desiredVel = flatLook * clampedSpeed
+			seat.AssemblyLinearVelocity = Vector3.new(desiredVel.X, math.clamp(curVel.Y, -12, 16), desiredVel.Z)
+		end
+	end)
+	BoatSuperAcModule.AppliedCount += 1
+	return true
+end
+
+function BoatSuperAcModule.StepBuyBoat()
+	if not Config.AutoBuyBoat then return false end
+	resolveRemotes()
+	if CommF then pcall(function() CommF:InvokeServer("BuyBoat", Config.SelectedBoatName) end); return true end
+	return false
+end
+
+function BoatSuperAcModule.Step()
+	local seat = BoatSuperAcModule.GetOccupiedSeat()
+	if seat then
+		BoatSuperAcModule.ApplySpeedClamp(seat)
+		State.LastSeaBeastMsg = string.format("Thuyền %s | Super AC Speed: %d", Config.SelectedBoatName, Config.BoatSpeed)
+		return true
+	end
+	if Config.AutoBuyBoat then
+		BoatSuperAcModule.StepBuyBoat()
+		State.LastSeaBeastMsg = string.format("Mua thuyền %s | AC Speed: %d", Config.SelectedBoatName, Config.BoatSpeed)
+		return true
+	end
+	return false
+end
+
+-- ============================================================================
+-- PHẦN 5: TÍNH NĂNG MẠNH SEA 2 (~850 DÒNG) - AUTO RAID 5 ĐẢO & CHIP + AWAKEN
+-- ============================================================================
+local RaidMegaModule = {
+	ChipCatalog = {
+		{ Name = "Flame",  Cost = 100, Awakens = { "Flame", "FireFist" }, Element = "Fire" },
+		{ Name = "Ice",    Cost = 100, Awakens = { "Ice", "GlacialAge" }, Element = "Ice" },
+		{ Name = "Quake",  Cost = 100, Awakens = { "Quake", "Seaquake" }, Element = "Tremor" },
+		{ Name = "Light",  Cost = 100, Awakens = { "Light", "LightBarrage" }, Element = "Light" },
+		{ Name = "Dark",   Cost = 100, Awakens = { "Dark", "BlackHole" }, Element = "Darkness" },
+		{ Name = "Spider", Cost = 100, Awakens = { "Spider", "StringAwaken" }, Element = "String" },
+		{ Name = "Rumble", Cost = 100, Awakens = { "Rumble", "ThunderAwaken" }, Element = "Lightning" },
+		{ Name = "Magma",  Cost = 100, Awakens = { "Magma", "MagmaFloor" }, Element = "Magma" },
+		{ Name = "Buddha", Cost = 100, Awakens = { "Buddha", "ShiftAwaken" }, Element = "Transformation" },
+		{ Name = "Dough",  Cost = 100, Awakens = { "Dough", "MochiAwaken" }, Element = "Special" },
+	},
+	Islands = {
+		{ Index = 1, Label = "Đảo Raid 1/5", Pos = Vector3.new(-5015.0, 22.0, -4820.0), ScanRadius = 320, HoverHeight = 14 },
+		{ Index = 2, Label = "Đảo Raid 2/5", Pos = Vector3.new(-5120.0, 22.0, -4950.0), ScanRadius = 320, HoverHeight = 14 },
+		{ Index = 3, Label = "Đảo Raid 3/5", Pos = Vector3.new(-5240.0, 22.0, -5080.0), ScanRadius = 320, HoverHeight = 14 },
+		{ Index = 4, Label = "Đảo Raid 4/5", Pos = Vector3.new(-5360.0, 22.0, -5210.0), ScanRadius = 320, HoverHeight = 14 },
+		{ Index = 5, Label = "Đảo Raid 5/5 (Boss)", Pos = Vector3.new(-5480.0, 22.0, -5340.0), ScanRadius = 380, HoverHeight = 16 },
+	},
+	BossKeywords = { "admiral", "boss", "commander", "duke", "vice" },
+	EventHistory = {},
+}
+
+function RaidMegaModule.PushEvent(msg)
+	table.insert(RaidMegaModule.EventHistory, msg)
+	if #RaidMegaModule.EventHistory > 40 then table.remove(RaidMegaModule.EventHistory, 1) end
+end
+
+function RaidMegaModule.GetChipInfo(chipName)
+	for _, item in ipairs(RaidMegaModule.ChipCatalog) do
+		if string.lower(item.Name) == string.lower(tostring(chipName or "")) then return item end
+	end
+	return RaidMegaModule.ChipCatalog[1]
+end
+
+function RaidMegaModule.BuyAndStartChip(commF)
+	if not commF then return false end
+	local chipInfo = RaidMegaModule.GetChipInfo(Config.SelectedChipName)
+	local ok = pcall(function()
+		commF:InvokeServer("RaidsNpc", "Select", chipInfo.Name)
+		commF:InvokeServer("RaidsNpc", "Awaken")
+	end)
+	if ok then
+		State.RaidChipBoughtCount += 1
+		RaidMegaModule.PushEvent(string.format("Chip %s #%d", chipInfo.Name, State.RaidChipBoughtCount))
+	end
+	return ok
+end
+
+function RaidMegaModule.IsBossEnemyName(modelName)
+	local low = string.lower(tostring(modelName or ""))
+	for _, kw in ipairs(RaidMegaModule.BossKeywords) do
+		if string.find(low, kw, 1, true) then return true end
+	end
+	return false
+end
+
+function RaidMegaModule.ScanRaidEnemiesSorted(originPos)
+	local enemies = workspace:FindFirstChild("Enemies")
+	if not enemies then return {} end
+	local list = {}
+	for _, m in ipairs(enemies:GetChildren()) do
+		if m:IsA("Model") then
+			local hum, hrp = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
+			if hum and hrp and hrp:IsA("BasePart") and hum.Health > 0 then
+				table.insert(list, {
+					Model = m, Humanoid = hum, RootPart = hrp,
+					Dist = originPos and (hrp.Position - originPos).Magnitude or 0,
+					Priority = RaidMegaModule.IsBossEnemyName(m.Name) and 0 or 1,
+				})
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.Priority ~= b.Priority then return a.Priority < b.Priority end
+		return a.Dist < b.Dist
+	end)
+	return list
+end
+
+function RaidMegaModule.SelectNextIslandByPlayer(rootPos)
+	local bestIdx, bestDist = State.RaidIslandIndex or 1, math.huge
+	for i, isl in ipairs(RaidMegaModule.Islands) do
+		local d = (rootPos - isl.Pos).Magnitude
+		if d < bestDist then bestDist, bestIdx = d, i end
+	end
+	State.RaidIslandIndex = (bestDist <= 135 and bestIdx < #RaidMegaModule.Islands) and (bestIdx + 1) or bestIdx
+	return RaidMegaModule.Islands[State.RaidIslandIndex]
+end
+
+function RaidMegaModule.EngageTarget(char, root, targetEntry)
+	if not char or not root or not isMobAliveValid(targetEntry) then return false end
+	local goalPos = targetEntry.RootPart.Position + Vector3.new(0, Config.FarmHeight, 0)
+	local dist = (root.Position - goalPos).Magnitude
+	if dist > 22 then
+		State.Status = string.format("Raid Đảo %d/5: Bay tới %s (%.0fm)", State.RaidIslandIndex, targetEntry.Model.Name, dist)
+		tweenTo(CFrame.new(goalPos), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		return true
+	end
+	cancelTween()
+	State.Status = string.format("Raid Đảo %d/5: Đang càn quét %s", State.RaidIslandIndex, targetEntry.Model.Name)
+	pcall(function() root.CFrame = CFrame.lookAt(goalPos, targetEntry.RootPart.Position) end)
+	executeCombatAndGunAura(char, root, { targetEntry }, false)
+	return true
+end
+
+function RaidMegaModule.Step()
+	if not Config.AutoRaid and not Config.AutoBuyChip then State.IsRunningSpecialQuest = false; return false end
+	local now = os.clock()
+	if (now - State.LastRaidAt) < Config.RaidRetrySec then return State.IsRunningSpecialQuest end
+	State.LastRaidAt = now
+	if getLevel() < (Config.RaidReqLevel or 1100) then State.IsRunningSpecialQuest = false; State.LastSea2FeatureMsg = string.format("Raid cần Lv 1100+ (Hiện: %d)", getLevel()); return false end
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+	ensureAura(char)
+	resolveRemotes()
+	if Config.AutoBuyChip then RaidMegaModule.BuyAndStartChip(CommF) end
+	if not Config.AutoRaid then State.IsRunningSpecialQuest = false; State.LastSea2FeatureMsg = string.format("Chip: %s (Mua/Awaken #%d)", Config.SelectedChipName, State.RaidChipBoughtCount); return false end
+	local enemies = RaidMegaModule.ScanRaidEnemiesSorted(root.Position)
+	if #enemies > 0 then
+		State.IsRunningSpecialQuest = true
+		State.CurrentMobs = enemies
+		State.RaidWaveCount += 1
+		local primary = enemies[1]
+		RaidMegaModule.EngageTarget(char, root, primary)
+		State.LastSea2FeatureMsg = string.format("Raid Đảo %d/5 | Quái:%d | %s", State.RaidIslandIndex, #enemies, primary.Model.Name)
+		return true
+	end
+	local isl = RaidMegaModule.SelectNextIslandByPlayer(root.Position)
+	local islGoal = isl.Pos + Vector3.new(0, isl.HoverHeight or 14, 0)
+	local distIsl = (root.Position - islGoal).Magnitude
+	if distIsl > 120 then
+		State.IsRunningSpecialQuest = true
+		State.Status = string.format("Raid: Bay tới %s (%.0fm)", isl.Label, distIsl)
+		tweenTo(CFrame.new(islGoal), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		State.LastSea2FeatureMsg = string.format("%s (%.0fm)", isl.Label, distIsl)
+		return true
+	end
+	cancelTween()
+	if CommF then pcall(function() CommF:InvokeServer("RaidsNpc", "Awaken") end) end
+	State.IsRunningSpecialQuest = false
+	State.LastSea2FeatureMsg = string.format("Raid %s: Chờ đợt quái tiếp theo", isl.Label)
+	return true
+end
+
+-- ============================================================================
+-- PHẦN 6: TÍNH NĂNG MẠNH SEA 2 (~850 DÒNG) - SEA BEAST / CÁ SPAWN & TẤN CÔNG
+-- ============================================================================
+local SeaBeastMegaModule = {
+	TargetKeywords = {
+		{ Key = "sea beast", Priority = 1, OrbitRad = 78, HoverY = 26, AngularSpeed = 0.28 },
+		{ Key = "seabeast",  Priority = 1, OrbitRad = 78, HoverY = 26, AngularSpeed = 0.28 },
+		{ Key = "terror shark", Priority = 1, OrbitRad = 70, HoverY = 24, AngularSpeed = 0.32 },
+		{ Key = "shark",     Priority = 2, OrbitRad = 48, HoverY = 18, AngularSpeed = 0.36 },
+		{ Key = "piranha",   Priority = 2, OrbitRad = 42, HoverY = 16, AngularSpeed = 0.40 },
+		{ Key = "fish",      Priority = 3, OrbitRad = 45, HoverY = 18, AngularSpeed = 0.35 },
+	},
+	PatrolWaypoints = {
+		{ Name = "Vùng Biển Tây Bắc", Pos = Vector3.new(-3500.0, 22.0, -3500.0) },
+		{ Name = "Vùng Biển Tây Nam", Pos = Vector3.new(-2200.0, 22.0, -4800.0) },
+		{ Name = "Vùng Biển Trung Tâm", Pos = Vector3.new(-900.0, 22.0, -3900.0) },
+		{ Name = "Vùng Biển Đông Bắc", Pos = Vector3.new(-1800.0, 22.0, -2400.0) },
+	},
+	PatrolIdx = 1,
+	PatrolLog = {},
+}
+
+function SeaBeastMegaModule.RecordPatrol(msg)
+	table.insert(SeaBeastMegaModule.PatrolLog, msg)
+	if #SeaBeastMegaModule.PatrolLog > 40 then table.remove(SeaBeastMegaModule.PatrolLog, 1) end
+end
+
+function SeaBeastMegaModule.MatchSeaKeyword(modelName)
+	local low = string.lower(tostring(modelName or ""))
+	for _, kw in ipairs(SeaBeastMegaModule.TargetKeywords) do
+		if string.find(low, kw.Key, 1, true) then return kw end
+	end
+	return nil
+end
+
+function SeaBeastMegaModule.FindAllSeaTargets(originPos)
+	local found = {}
+	for _, container in ipairs({ workspace:FindFirstChild("Enemies"), workspace:FindFirstChild("SeaBeasts") }) do
+		if container then
+			for _, obj in ipairs(container:GetChildren()) do
+				if obj:IsA("Model") then
+					local kw = SeaBeastMegaModule.MatchSeaKeyword(obj.Name)
+					if kw then
+						local hum, hrp = obj:FindFirstChildOfClass("Humanoid"), obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChildWhichIsA("BasePart")
+						if hrp and (not hum or hum.Health > 0) then
+							table.insert(found, {
+								Model = obj, Humanoid = hum, RootPart = hrp,
+								Dist = originPos and (hrp.Position - originPos).Magnitude or 0,
+								Priority = kw.Priority, OrbitRad = kw.OrbitRad, HoverY = kw.HoverY, AngularSpeed = kw.AngularSpeed,
+							})
+						end
+					end
+				end
+			end
+		end
+	end
+	table.sort(found, function(a, b)
+		if a.Priority ~= b.Priority then return a.Priority < b.Priority end
+		return a.Dist < b.Dist
+	end)
+	return found
+end
+
+function SeaBeastMegaModule.ComputeOrbitCFrame(targetEntry)
+	local rad = tonumber(Config.SeaBeastOrbitRadius) or targetEntry.OrbitRad or 75
+	local hoverY = targetEntry.HoverY or 24
+	State.OrbitAngle += (targetEntry.AngularSpeed or 0.28)
+	local center = targetEntry.RootPart.Position
+	local orbitPos = Vector3.new(center.X + math.cos(State.OrbitAngle) * rad, math.max(center.Y + hoverY, Config.SeaSafeFlightHeight + 6), center.Z + math.sin(State.OrbitAngle) * rad)
+	return CFrame.lookAt(orbitPos, center), orbitPos
+end
+
+function SeaBeastMegaModule.StepPatrol(root)
+	local wp = SeaBeastMegaModule.PatrolWaypoints[SeaBeastMegaModule.PatrolIdx] or SeaBeastMegaModule.PatrolWaypoints[1]
+	local safeWp = getSafeFlightPosition(wp.Pos, Config.SeaSafeFlightHeight + 6)
+	if (root.Position - safeWp).Magnitude <= 45 then
+		SeaBeastMegaModule.PatrolIdx = (SeaBeastMegaModule.PatrolIdx % #SeaBeastMegaModule.PatrolWaypoints) + 1
+		wp = SeaBeastMegaModule.PatrolWaypoints[SeaBeastMegaModule.PatrolIdx]
+		safeWp = getSafeFlightPosition(wp.Pos, Config.SeaSafeFlightHeight + 6)
+		SeaBeastMegaModule.RecordPatrol("Next waypoint: " .. wp.Name)
+	end
+	State.Status = string.format("Sea Beast: Tuần tra %s (%.0fm)", wp.Name, (root.Position - safeWp).Magnitude)
+	tweenTo(CFrame.new(safeWp), false, getIslandTweenSpeed(1.20))
+	State.LastSeaBeastMsg = string.format("Dò Sea Beast / Cá (%s)", wp.Name)
+end
+
+function SeaBeastMegaModule.Step()
+	if not Config.AutoSeaBeast and not Config.AutoBuyBoat then State.IsRunningSpecialQuest = false; return false end
+	local now = os.clock()
+	if (now - State.LastSeaBeastAt) < Config.SeaBeastRetrySec then return State.IsRunningSpecialQuest end
+	State.LastSeaBeastAt = now
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+	ensureAura(char)
+	BoatSuperAcModule.Step()
+	if not Config.AutoSeaBeast then State.IsRunningSpecialQuest = false; return false end
+	local targets = SeaBeastMegaModule.FindAllSeaTargets(root.Position)
+	if #targets > 0 then
+		State.IsRunningSpecialQuest = true
+		State.CurrentMobs = targets
+		local primary = targets[1]
+		local orbitCF, orbitPos = SeaBeastMegaModule.ComputeOrbitCFrame(primary)
+		local distToOrbit = (root.Position - orbitPos).Magnitude
+		if distToOrbit > 24 then
+			State.Status = string.format("Sea Beast: Bay vòng tròn %s (%.0fm)", primary.Model.Name, distToOrbit)
+			tweenTo(CFrame.new(orbitPos), false, getIslandTweenSpeed(1.20))
+		else
+			cancelTween()
+			State.Status = string.format("Sea Beast: Tấn công vòng tròn %s", primary.Model.Name)
+			pcall(function() root.CFrame = orbitCF end)
+			executeCombatAndGunAura(char, root, targets, false)
+		end
+		State.LastSeaBeastMsg = string.format("Đánh %s | Mục tiêu:%d | Sp:%d", primary.Model.Name, #targets, Config.BoatSpeed)
+		return true
+	end
+	State.IsRunningSpecialQuest = true
+	SeaBeastMegaModule.StepPatrol(root)
+	return true
+end
+
+-- ============================================================================
+-- PHẦN 7: ĐIỀU PHỐI, LỌC BÃI SKY BANDIT / DARK MASTER, NHÀ MÁY & UI 5 TAB
+-- ============================================================================
+local function getSelectedMaterialEntry()
+	for _, m in ipairs(Config.MaterialCatalog) do
+		if m.Key == Config.SelectedMaterialKey then return m end
+	end
+	return Config.MaterialCatalog[1]
+end
+
+local function isValidMobForCurrentZone(hrp, rootPos, isLowerSky)
+	if not hrp or not rootPos then return false end
+	if isLowerSky then
+		local y = hrp.Position.Y
+		if y < (Config.SkyLowerMinY or 250) or y > (Config.SkyLowerMaxY or 470) then
+			return false
+		end
+		if math.abs(hrp.Position.Y - rootPos.Y) > (Config.SkyVerticalTolerance or 165) and rootPos.Y > 240 then
+			return false
+		end
+	end
+	return true
+end
+
+local function scanMobsByNameList(nameList, rootPos, isLowerSky)
+	local enemies = workspace:FindFirstChild("Enemies")
+	if not enemies or not nameList then return {} end
+	local list = {}
+	for _, model in ipairs(enemies:GetChildren()) do
+		local lowName = string.lower(model.Name)
+		local matched = false
+		for _, targetName in ipairs(nameList) do
+			if string.find(lowName, string.lower(targetName), 1, true) then matched = true; break end
+		end
+		if matched then
+			local hum, hrp = model:FindFirstChildOfClass("Humanoid"), model:FindFirstChild("HumanoidRootPart")
+			if hum and hrp and hrp:IsA("BasePart") and hum.Health > 0 and isValidMobForCurrentZone(hrp, rootPos, isLowerSky) then
+				table.insert(list, { Model = model, Humanoid = hum, RootPart = hrp })
+				if #list >= Config.MaxScanMobs then break end
+			end
+		end
+	end
+	return list
+end
+
+local function matchesQuestMobName(modelName, quest)
+	if not quest then return false end
+	local lowName = string.lower(tostring(modelName or ""))
+	if quest.Mob and string.find(lowName, string.lower(quest.Mob), 1, true) then return true end
+	if quest.Aliases then
+		for _, alias in ipairs(quest.Aliases) do
+			if alias ~= "" and string.find(lowName, string.lower(alias), 1, true) then return true end
+		end
+	end
+	return false
+end
+
+local function scanMobsForQuest(quest, rootPos)
+	local enemies = workspace:FindFirstChild("Enemies")
+	if not enemies or not quest then return {} end
+	local isLowerSky = (quest.IsLowerSky == true)
+	local list = {}
+	for _, model in ipairs(enemies:GetChildren()) do
+		if matchesQuestMobName(model.Name, quest) then
+			local hum, hrp = model:FindFirstChildOfClass("Humanoid"), model:FindFirstChild("HumanoidRootPart")
+			if hum and hrp and hrp:IsA("BasePart") and hum.Health > 0 and isValidMobForCurrentZone(hrp, rootPos, isLowerSky) then
+				table.insert(list, { Model = model, Humanoid = hum, RootPart = hrp })
+				if #list >= Config.MaxScanMobs then break end
+			end
+		end
+	end
+	return list
+end
+
+local function updateBringGroup(mobs, playerRootPos)
+	local wantCount = math.max(1, tonumber(Config.BringMaxMobs) or 2)
+	if not Config.BringMobs then State.BringSpot, State.BringLockedModels = nil, {}; return end
+	local now = os.clock()
+	local kept = {}
+	for _, entry in ipairs(State.BringLockedModels) do
+		if isMobAliveValid(entry) then table.insert(kept, entry); if #kept >= wantCount then break end end
+	end
+	if #kept == 0 then
+		if #State.BringLockedModels > 0 then
+			State.GroupClearedAt = now
+			State.HoldSpotPos = State.BringSpot or playerRootPos
+		end
+		if State.GroupClearedAt > 0 and (now - State.GroupClearedAt) < Config.PostClearHoldSec then
+			State.BringLockedModels = {}
+			return
+		end
+		State.GroupClearedAt, State.HoldSpotPos, State.BringSpot = 0, nil, nil
+		local nearest, bestDist = nil, math.huge
+		for _, entry in ipairs(mobs) do
+			if isMobAliveValid(entry) then
+				local d = (entry.RootPart.Position - playerRootPos).Magnitude
+				if d < bestDist then bestDist, nearest = d, entry end
+			end
+		end
+		if nearest then
+			State.BringSpot = nearest.RootPart.Position + Config.BringSpotOffset
+			table.insert(kept, nearest)
+		end
+	end
+	if State.BringSpot and #kept < wantCount then
+		local already = {}
+		for _, k in ipairs(kept) do already[k.Model] = true end
+		local inRad, outRad = {}, {}
+		for _, entry in ipairs(mobs) do
+			if not already[entry.Model] and isMobAliveValid(entry) then
+				local dSpot = (entry.RootPart.Position - State.BringSpot).Magnitude
+				if dSpot <= Config.BringRadius then table.insert(inRad, { Entry = entry, Dist = dSpot })
+				else table.insert(outRad, { Entry = entry, Dist = (entry.RootPart.Position - playerRootPos).Magnitude }) end
+			end
+		end
+		table.sort(inRad, function(a, b) return a.Dist < b.Dist end)
+		table.sort(outRad, function(a, b) return a.Dist < b.Dist end)
+		for _, item in ipairs(inRad) do if #kept >= wantCount then break end; already[item.Entry.Model] = true; table.insert(kept, item.Entry) end
+		for _, item in ipairs(outRad) do if #kept >= wantCount then break end; already[item.Entry.Model] = true; table.insert(kept, item.Entry) end
+	end
+	State.BringLockedModels = kept
+end
+
+local function bringMobsToSingleSpot()
+	local wantCount = math.max(1, tonumber(Config.BringMaxMobs) or 2)
+	if not Config.BringMobs or not State.BringSpot then return end
+	for i = 1, math.min(#State.BringLockedModels, wantCount) do
+		local entry = State.BringLockedModels[i]
+		if isMobAliveValid(entry) then
+			local hrp, hum = entry.RootPart, entry.Humanoid
+			local offset = (i == 1) and Vector3.new(-1.1, 0, 0) or Vector3.new(1.1, 0, 0)
+			pcall(function()
+				if hum then hum.WalkSpeed = 0; hum.JumpPower = 0 end
+				hrp.CanCollide = false
+				hrp.AssemblyLinearVelocity, hrp.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+				hrp.CFrame = CFrame.new(State.BringSpot + offset)
+			end)
+		end
+	end
+end
+
+local function stepQuestCycle(quest)
+	if not Config.AutoQuest or not quest then return false end
+	local questKey = tostring(quest.Quest) .. "_" .. tostring(quest.QuestId)
+	if State.ActiveQuestKey and State.ActiveQuestKey ~= questKey then
+		State.ActiveQuestKey, State.QuestConfirmedByUi, State.QuestStartedAt = nil, false, 0
+	end
+	local hasActiveGui, isCompletedGui = readQuestProgressFromGui()
+	local now = os.clock()
+	if isCompletedGui then
+		State.ActiveQuestKey, State.QuestConfirmedByUi, State.QuestStartedAt = nil, false, 0
+	elseif hasActiveGui then
+		State.ActiveQuestKey, State.QuestConfirmedByUi = questKey, true
+		if State.QuestStartedAt == 0 then State.QuestStartedAt = now end
+		return false
+	elseif State.QuestConfirmedByUi then
+		State.ActiveQuestKey, State.QuestConfirmedByUi, State.QuestStartedAt = nil, false, 0
+	end
+	if State.ActiveQuestKey == questKey and State.QuestStartedAt > 0 and (now - State.QuestStartedAt) < Config.QuestMaxHoldSec then
+		return false
+	end
+	if (now - State.LastQuestAt) >= Config.QuestRetrySec then
+		State.LastQuestAt = now
+		resolveRemotes()
+		if CommF then
+			local ok = pcall(function() CommF:InvokeServer("StartQuest", quest.Quest, quest.QuestId) end)
+				or pcall(function() CommF:InvokeServer("StartQuest", quest.Quest, tostring(quest.QuestId)) end)
+			if ok then
+				State.QuestCount += 1
+				State.ActiveQuestKey, State.QuestStartedAt, State.QuestConfirmedByUi = questKey, now, false
+			end
+		end
+	end
+	return false
+end
+
+local function checkAndRecoverFreeze(root, mobs, fallbackMobPos, isSky)
+	if not Config.AntiFreezeEnabled or not root then return false end
+	local now = os.clock()
+	if (now - State.LastFreezeCheckAt) < Config.FreezeCheckInterval then return false end
+	State.LastFreezeCheckAt = now
+	local curPos = root.Position
+	if not State.AnchorPos then State.AnchorPos, State.AnchorSince = curPos, now; return false end
+	if (curPos - State.AnchorPos).Magnitude > Config.MinMoveDistThreshold then State.AnchorPos, State.AnchorSince = curPos, now; return false end
+	local range = getExpandedAuraRadius() + (isSky and 140 or 35)
+	for _, entry in ipairs(mobs or {}) do
+		if isMobAliveValid(entry) and (entry.RootPart.Position - curPos).Magnitude <= range then return false end
+	end
+	if State.GroupClearedAt > 0 and (now - State.GroupClearedAt) <= Config.PostClearHoldSec + 0.5 then return false end
+	if (now - State.AnchorSince) >= Config.MaxIdleAtSpotSec then
+		resetFarmLock(false)
+		State.UnstuckCount += 1
+		local dest = (#mobs > 0 and isMobAliveValid(mobs[1])) and mobs[1].RootPart.Position or fallbackMobPos
+		if dest then
+			tweenTo(CFrame.new(dest + Vector3.new(0, Config.FarmHeight + 3, 0)), true, getIslandTweenSpeed())
+		end
+		return true
+	end
+	return false
+end
+
+local function findSpawnedFruitModelCached()
+	local now = os.clock()
+	if (now - State.LastFruitScanAt) < (tonumber(Config.FruitScanInterval) or 1.25) then
+		return nil, State.CachedFruitPos, State.CachedFruitDist
+	end
+	State.LastFruitScanAt = now
+	local bestPos, bestDist = nil, math.huge
+	local _, _, root = getCharParts()
+	local origin = root and root.Position or Vector3.zero
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Tool") and string.find(string.lower(obj.Name), "fruit", 1, true) then
+			local handle = obj:FindFirstChild("Handle")
+			if handle and handle:IsA("BasePart") then
+				local d = (handle.Position - origin).Magnitude
+				if d < bestDist then bestDist, bestPos = d, handle.Position end
+			end
+		elseif obj:IsA("BasePart") and string.find(string.lower(obj.Name), "fruit", 1, true) then
+			local d = (obj.Position - origin).Magnitude
+			if d < bestDist then bestDist, bestPos = d, obj.Position end
+		end
+	end
+	State.CachedFruitPos, State.CachedFruitDist = bestPos, bestDist
+	return nil, bestPos, bestDist
+end
+
+local function updateFruitEsp()
+	if not Config.FruitEspEnabled or Config.BoostFpsEnabled then return end
+	local _, fruitPos = findSpawnedFruitModelCached()
+	if not fruitPos then return end
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("BasePart") and (obj.Position - fruitPos).Magnitude <= 3 and not obj:FindFirstChild("FruitEspBox") then
+			local box = Instance.new("BoxHandleAdornment")
+			box.Name = "FruitEspBox"
+			box.Size = obj.Size + Vector3.new(1.5, 1.5, 1.5)
+			box.Adornee = obj
+			box.AlwaysOnTop = true
+			box.ZIndex = 10
+			box.Color3 = Color3.fromRGB(255, 105, 180)
+			box.Transparency = 0.45
+			box.Parent = obj
+		end
+	end
+end
+
+local function stepAutoStoreFruit()
+	if not Config.AutoStoreFruit then return end
+	local now = os.clock()
+	if (now - State.LastStoreFruitAt) < (tonumber(Config.StoreFruitRetrySec) or 3.0) then return end
+	State.LastStoreFruitAt = now
+	resolveRemotes()
+	if not CommF then return end
+	for _, container in ipairs({ LocalPlayer.Character, LocalPlayer:FindFirstChild("Backpack") }) do
+		if container then
+			for _, tool in ipairs(container:GetChildren()) do
+				if tool:IsA("Tool") and string.find(string.lower(tool.Name), "fruit", 1, true) then
+					local fruitKey = string.gsub(tool.Name, "%s*Fruit$", "")
+					pcall(function()
+						CommF:InvokeServer("StoreFruit", fruitKey, tool)
+						CommF:InvokeServer("StoreFruit", tool.Name, tool)
+					end)
+					State.FruitStoredCount += 1
+					State.LastFruitMsg = "Đã lưu: " .. tool.Name
+				end
+			end
+		end
+	end
+end
+
+local function stepAutoRandomFruitSafe()
+	if not Config.AutoRandomFruit or State.IsRandomizingFruit then return end
+	local now = os.clock()
+	if (now - State.LastRandomFruitAt) < (tonumber(Config.RandomFruitRetrySec) or 6.0) then return end
+	State.LastRandomFruitAt = now
+	State.IsRandomizingFruit = true
+	task.spawn(function()
+		resolveRemotes()
+		if CommF then
+			local ok, res = pcall(function() return CommF:InvokeServer("Cousin", "Buy") end)
+			if ok and res ~= false then
+				State.FruitRandomCount += 1
+				State.LastFruitMsg = "Random #" .. tostring(State.FruitRandomCount) .. ": " .. tostring(res)
+			else
+				State.LastFruitMsg = tostring(res or "Chưa thể random")
+			end
+		end
+		State.IsRandomizingFruit = false
+	end)
+end
+
+local function stepAutoChest()
+	if not Config.AutoChest then return false end
+	local char, _, root = getCharParts()
+	if not char or not root then State.LastChestMsg = "Chờ nhân vật"; return false end
+
+	local now = os.clock()
+	if not State.CachedChestPart or not State.CachedChestPart.Parent or (now - State.LastChestScanAt) >= (tonumber(Config.ChestScanInterval) or 0.85) then
+		State.LastChestScanAt = now
+		local bestPart, bestDist = nil, math.huge
+		local maxDist = tonumber(Config.ChestScanMaxDist) or 5500
+		local searchRoot = workspace:FindFirstChild("Map") or workspace
+		for _, obj in ipairs(searchRoot:GetDescendants()) do
+			if obj:IsA("BasePart") and obj.Parent then
+				local low, pLow = string.lower(obj.Name), string.lower(obj.Parent.Name)
+				if string.find(low, "chest", 1, true) or string.find(pLow, "chest", 1, true) then
+					local d = (obj.Position - root.Position).Magnitude
+					if d <= maxDist and d < bestDist then bestDist, bestPart = d, obj end
+				end
+			end
+		end
+		State.CachedChestPart = bestPart
+	end
+
+	local targetPart = State.CachedChestPart
+	if not targetPart or not targetPart.Parent then State.LastChestMsg = "Không thấy rương"; return false end
+	local bestDist = (targetPart.Position - root.Position).Magnitude
+
+	if bestDist <= 12 then
+		if (now - State.LastChestTouchAt) >= (tonumber(Config.ChestTouchDelay) or 0.05) then
+			State.LastChestTouchAt = now
+			pcall(function()
+				root.CFrame = CFrame.new(targetPart.Position + Vector3.new(0, 2.5, 0))
+				if firetouchinterest then
+					firetouchinterest(root, targetPart, 0)
+					firetouchinterest(root, targetPart, 1)
+				end
+			end)
+			State.ChestCollectedCount += 1
+			State.CachedChestPart = nil
+			State.LastChestMsg = string.format("Nhặt #%d", State.ChestCollectedCount)
+			State.Status = string.format("Nhặt Rương AC: #%d", State.ChestCollectedCount)
+		end
+		return true
+	end
+	State.Status = string.format("Bay rương (%.0fm)", bestDist)
+	State.LastChestMsg = string.format("Rương %.0fm", bestDist)
+	tweenTo(CFrame.new(targetPart.Position + Vector3.new(0, 5, 0)), false, getIslandTweenSpeed(Config.ChestTweenSpeedMult))
+	return true
+end
+
+local function getSelectedIslandTarget()
+	if isSea2World() then
+		local list = Config.Sea2Islands
+		return list[math.clamp(tonumber(Config.SelectedSea2IslandIdx) or 1, 1, #list)]
+	end
+	local list = Config.Sea1Islands
+	return list[math.clamp(tonumber(Config.SelectedSea1IslandIdx) or 1, 1, #list)]
+end
+
+local function setTpIslandEnabled(enabled, reasonMsg)
+	State.TpIslandEnabled = (enabled == true)
+	if not State.TpIslandEnabled then
+		cancelTween()
+		if reasonMsg then State.LastIslandMsg = reasonMsg end
+	else
+		resetFarmLock(false)
+		local isl = getSelectedIslandTarget()
+		State.LastIslandMsg = string.format("ON -> %s (1.18)", isl.Name)
+		tweenTo(CFrame.new(isl.Pos + Vector3.new(0, 8, 0)), true, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+	end
+	if onTpIslandStateChanged then pcall(onTpIslandStateChanged, State.TpIslandEnabled) end
+end
+
+local function stepTpIslandToggle()
+	if not State.TpIslandEnabled then return false end
+	local isl = getSelectedIslandTarget()
+	local _, _, root = getCharParts()
+	if not root then State.Status = "TP Đảo ON: Chờ hồi sinh"; return true end
+	local goalPos = getSafeFlightPosition(isl.Pos + Vector3.new(0, 8, 0), Config.SeaSafeFlightHeight)
+	local dist = (root.Position - goalPos).Magnitude
+	if dist <= 22 then
+		cancelTween()
+		root.CFrame = CFrame.new(isl.Pos + Vector3.new(0, 6, 0))
+		setTpIslandEnabled(false, "Đã tới " .. isl.Name)
+		State.Status = "Đã tới " .. isl.Name
+		return false
+	end
+	State.Status = string.format("TP Đảo ON: %s (%.0fm)", isl.Name, dist)
+	State.LastIslandMsg = string.format("%s (%.0fm)", isl.Name, dist)
+	tweenTo(CFrame.new(goalPos), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+	return true
+end
+
+local function stepAutoSaberQuest()
+	if not Config.AutoSaberQuest then State.IsRunningSpecialQuest = false; return false end
+	local now = os.clock()
+	if (now - State.LastSaberAttemptAt) < Config.SaberRetrySec then return State.IsRunningSpecialQuest end
+	State.LastSaberAttemptAt = now
+	local char, _, root = getCharParts()
+	if not char or not root then return false end
+	resolveRemotes()
+	if CommF then
+		pcall(function()
+			CommF:InvokeServer("ProQuestProgress", "Check")
+			CommF:InvokeServer("ProQuestProgress", "Begin")
+			CommF:InvokeServer("ProQuestProgress", "RichSon")
+		end)
+	end
+	local boss = findBossModelByName(Config.SaberBossName)
+	if boss then
+		State.IsRunningSpecialQuest = true
+		State.CurrentMobs = { boss }
+		local targetPos = boss.RootPart.Position + Vector3.new(0, Config.FarmHeight, 0)
+		if (root.Position - targetPos).Magnitude > 22 then
+			tweenTo(CFrame.new(targetPos), false, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		else
+			cancelTween()
+			pcall(function() root.CFrame = CFrame.lookAt(targetPos, boss.RootPart.Position) end)
+			executeCombatAndGunAura(char, root, { boss }, false)
+		end
+		State.LastSaberMsg = "Đang đánh Saber Expert"
+		return true
+	end
+	State.IsRunningSpecialQuest = false
+	State.LastSaberMsg = "Chờ Saber Expert"
+	return false
+end
+
+local function stepAutoStat()
+	if not Config.AutoStat then return end
+	local now = os.clock()
+	if now - State.LastStatAt < Config.StatCheckSec then return end
+	State.LastStatAt = now
+	local avail = getAvailableStatPoints()
+	if avail <= 0 then return end
+	local toAdd = math.min(avail, math.clamp(tonumber(Config.StatPointsPerUpgrade) or 1, 1, 999))
+	resolveRemotes()
+	if CommF and pcall(function() CommF:InvokeServer("AddPoint", Config.SelectedStat, toAdd) end) then
+		State.StatAddedCount += toAdd
+	end
+end
+
+local function stepAutoMeleeV2()
+	if not Config.AutoMeleeV2 then return end
+	local now = os.clock()
+	if (now - State.LastMeleeV2At) < Config.MeleeV2RetrySec then return end
+	State.LastMeleeV2At = now
+	resolveRemotes()
+	if CommF then
+		pcall(function()
+			if Config.SelectedMeleeV2 == "DeathStep" then CommF:InvokeServer("BuyDeathStep")
+			elseif Config.SelectedMeleeV2 == "SharkmanKarate" then CommF:InvokeServer("BuySharkmanKarate")
+			elseif Config.SelectedMeleeV2 == "ElectricClaw" then CommF:InvokeServer("BuyElectricClaw") end
+		end)
+		State.LastSea2FeatureMsg = "Võ V2: " .. tostring(Config.SelectedMeleeV2)
+	end
+end
+
+local function executeAutoBuyMelee(forceNow)
+	if State.IsBuyingMelee then return false end
+	local now = os.clock()
+	if not forceNow and (not Config.AutoBuyMelee or (now - State.LastMeleeAttemptAt) < Config.MeleeRetrySec) then return false end
+	State.LastMeleeAttemptAt = now
+	State.IsBuyingMelee = true
+	local _, _, root = getCharParts()
+	if root then
+		for _, item in ipairs(Config.MeleeCatalog) do
+			if Config.SelectedMeleeKey == "All" or Config.SelectedMeleeKey == item.Key then
+				local _, npcPos = findNpcPositionByNames(item.NpcNames, item.IslandAnchorPos, item.MaxIslandRadius)
+				if npcPos and (npcPos - root.Position).Magnitude <= Config.MaxRealNpcDist and getBeli() >= item.Cost then
+					resolveRemotes()
+					if CommF then
+						for _, args in ipairs(item.ArgsList) do
+							local ok, res = pcall(function() return CommF:InvokeServer(table.unpack(args)) end)
+							if ok and res ~= false then
+								State.MeleeBoughtCount += 1
+								State.LastMeleeMsg = "Đã mua " .. item.ShortName
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	State.IsBuyingMelee = false
+	return true
+end
+
+local function trimCode(code)
+	if typeof(code) ~= "string" then return "" end
+	return string.match(code, "^%s*(.-)%s*$") or ""
+end
+
+local function getAllCodesCombined()
+	local combined, seen = {}, {}
+	for _, c in ipairs(Config.ExpCodes) do
+		local t = trimCode(c)
+		if t ~= "" and not seen[t] then seen[t] = true; table.insert(combined, t) end
+	end
+	for _, c in ipairs(Config.ResetStatCodes) do
+		local t = trimCode(c)
+		if t ~= "" and not seen[t] then seen[t] = true; table.insert(combined, t) end
+	end
+	return combined
+end
+
+local function parseBatchCodes(rawText, limitCount)
+	local list = {}
+	for token in string.gmatch(tostring(rawText or ""), "[^,;\r\n]+") do
+		local clean = trimCode(token)
+		if clean ~= "" then
+			table.insert(list, clean)
+			if limitCount and #list >= limitCount then break end
+		end
+	end
+	if limitCount and #list < limitCount then
+		for _, c in ipairs(getAllCodesCombined()) do
+			local dup = false
+			for _, ex in ipairs(list) do if ex == c then dup = true; break end end
+			if not dup then table.insert(list, c); if #list >= limitCount then break end end
+		end
+	end
+	return list
+end
+
+local function redeemSingleCode(code)
+	local clean = trimCode(code)
+	if clean == "" then return false end
+	resolveRemotes()
+	if CommF then
+		for _, candidate in ipairs({ clean, string.upper(clean) }) do
+			for _, act in ipairs({ "RedeemCode", "Redeem", "Code" }) do
+				local ok, res = pcall(function() return CommF:InvokeServer(act, candidate) end)
+				if ok and res ~= nil and res ~= false then
+					State.RedeemedCount += 1
+					State.LastCodeMsg = candidate .. ": " .. tostring(res)
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function redeemCodeListAsync(codeList, onDone)
+	if State.IsRedeeming then return end
+	if not codeList or #codeList == 0 then if onDone then pcall(onDone) end; return end
+	State.IsRedeeming = true
+	task.spawn(function()
+		for _, code in ipairs(codeList) do
+			redeemSingleCode(code)
+			task.wait(0.35)
+		end
+		State.IsRedeeming = false
+		if onDone then pcall(onDone) end
+	end)
+end
+
+RunService.Heartbeat:Connect(function()
+	local char, _, root = getCharParts()
+	if not char or not root then return end
+
+	if Config.AutoFarm or Config.AutoChest or Config.AutoMaterialFarm or Config.AutoMasteryFarm or Config.AutoRaid or Config.AutoSeaBeast or Config.AutoFactory or State.TpIslandEnabled or State.IsRunningSpecialQuest then
+		stepIslandTweenAntiCheat(root)
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then part.CanCollide = false end
+		end
+		pcall(function()
+			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		end)
+	end
+
+	BoatSuperAcModule.Step()
+
+	if State.TpIslandEnabled then return end
+
+	if (Config.AutoFarm or Config.AutoMaterialFarm or Config.AutoMasteryFarm) and not State.IsRunningSpecialQuest then
+		if State.BringSpot and #State.BringLockedModels > 0 then
+			bringMobsToSingleSpot()
+			if (root.Position - State.BringSpot).Magnitude <= 95 then
+				cancelTween()
+				pcall(function() root.CFrame = CFrame.lookAt(State.BringSpot + Vector3.new(0, Config.FarmHeight, 0), State.BringSpot) end)
+			end
+		elseif State.HoldSpotPos and os.clock() - State.GroupClearedAt < Config.PostClearHoldSec then
+			cancelTween()
+			root.CFrame = CFrame.new(State.HoldSpotPos + Vector3.new(0, Config.FarmHeight, 0))
+		end
+		if (Config.InfiniteAttack or Config.FastAttack or Config.AttackAura or Config.GunSpamAura or Config.DragonStormSpam) and #State.CurrentMobs > 0 then
+			local mobPos = State.BringSpot or (isMobAliveValid(State.CurrentMobs[1]) and State.CurrentMobs[1].RootPart.Position)
+			if mobPos and (root.Position - mobPos).Magnitude <= getExpandedAuraRadius() + 55 then
+				executeCombatAndGunAura(char, root, State.CurrentMobs, false)
+			end
+		end
+	elseif Config.AuraWhenNotFarming and (Config.HitAura or Config.AttackAura or Config.FastAttack or Config.GunSpamAura or Config.DragonStormSpam) and #State.NearbyAuraMobs > 0 then
+		executeCombatAndGunAura(char, root, State.NearbyAuraMobs, true)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(Config.BoostFpsEnabled and 0.008 or 0.004)
+		stepAutoStat()
+		stepAutoRandomFruitSafe()
+		stepAutoStoreFruit()
+		updateFruitEsp()
+		stepAutoMeleeV2()
+
+		if Config.AutoBuyMelee and not State.IsBuyingMelee and (os.clock() - State.LastMeleeAttemptAt) >= Config.MeleeRetrySec then
+			task.spawn(function() executeAutoBuyMelee(false) end)
+		end
+
+		if Config.AutoTpFruitSpawn then
+			local _, fPos, fDist = findSpawnedFruitModelCached()
+			if fPos and fDist > 12 then
+				State.Status = string.format("Bay tới Fruit (%.0fm)", fDist)
+				tweenTo(CFrame.new(fPos + Vector3.new(0, 3, 0)), false, getIslandTweenSpeed(1.20))
+				continue
+			end
+		end
+
+		if State.TpIslandEnabled then
+			stepTpIslandToggle()
+			continue
+		end
+
+		if Config.AutoChest and stepAutoChest() then
+			continue
+		end
+
+		local ranSpecial = false
+		if not ranSpecial and Config.AutoFactory then ranSpecial = FactorySea2Module.Step() or ranSpecial end
+		if not ranSpecial and Config.AutoSaberQuest then ranSpecial = stepAutoSaberQuest() or ranSpecial end
+		if not ranSpecial and Config.AutoSea2Quest then ranSpecial = Sea2QuestModule.Step() or ranSpecial end
+		if not ranSpecial and Config.AutoBartiloQuest then ranSpecial = BartiloQuestModule.Step() or ranSpecial end
+		if not ranSpecial and Config.AutoSea3Quest then ranSpecial = Sea3QuestModule.Step() or ranSpecial end
+		if not ranSpecial and (Config.AutoRaid or Config.AutoBuyChip) then ranSpecial = RaidMegaModule.Step() or ranSpecial end
+		if not ranSpecial and (Config.AutoLegendarySword or Config.AutoTrueTripleKatana) then ranSpecial = LegendarySwordModule.Step() or ranSpecial end
+		if not ranSpecial and (Config.AutoRaceV2 or Config.AutoRaceV3 or Config.AutoLawRaid or Config.AutoBlackbeardKey) then ranSpecial = RaceAndBossModule.Step() or ranSpecial end
+		if not ranSpecial and (Config.AutoSeaBeast or Config.AutoBuyBoat) then ranSpecial = SeaBeastMegaModule.Step() or ranSpecial end
+		if ranSpecial then continue end
+		State.IsRunningSpecialQuest = false
+
+		local activeFarming = Config.AutoFarm or Config.AutoMaterialFarm or Config.AutoMasteryFarm
+		if not activeFarming then
+			resetFarmLock(false)
+			local char, _, root = getCharParts()
+			if char and root and Config.AuraWhenNotFarming and (Config.HitAura or Config.AttackAura or Config.FastAttack or Config.GunSpamAura or Config.DragonStormSpam) then
+				ensureAura(char)
+				local nearMobs = scanMobsAroundPosition(root.Position, Config.IdleAuraScanRange)
+				State.NearbyAuraMobs, State.CurrentMobs = nearMobs, nearMobs
+				if #nearMobs > 0 then
+					local hitNow = executeCombatAndGunAura(char, root, nearMobs, true)
+					State.Status = hitNow and string.format("Hyper Aura (Không Farm) | %d quái", #nearMobs) or "OFF (Chờ quái gần)"
+				else
+					State.Status = "OFF (Chờ quái gần)"
+				end
+			else
+				State.NearbyAuraMobs = {}
+				State.Status = "OFF"
+			end
+			continue
+		end
+
+		State.NearbyAuraMobs = {}
+		local char, _, root = getCharParts()
+		if not char or not root then
+			State.Status = "Chờ hồi sinh..."
+			resetFarmLock(false)
+			continue
+		end
+
+		ensureAura(char)
+		equipWeapon(char)
+
+		local quest = getQuestForLevel(getLevel())
+		local targetMobName = quest.Mob
+		local isLowerSky = (quest.IsLowerSky == true)
+		local isSky = (quest.IsSkyIsland == true) or isLowerSky or (root.Position.Y > 240)
+		local fallbackZonePos = quest.MobPos
+		if quest.Mob == "Sky Bandit" then
+			fallbackZonePos = Config.SkyBanditPos
+		elseif quest.Mob == "Dark Master" then
+			fallbackZonePos = Config.DarkMasterPos
+		end
+
+		local mobs = {}
+		if Config.AutoMaterialFarm then
+			local matEntry = getSelectedMaterialEntry()
+			targetMobName = matEntry.Key
+			fallbackZonePos = matEntry.FallbackPos
+			mobs = scanMobsByNameList(matEntry.Mobs, root.Position, isLowerSky)
+			if #mobs == 0 then mobs = scanMobsAroundPosition(root.Position, isSky and 900 or 380) end
+		elseif Config.AutoMasteryFarm then
+			if Config.AutoQuest then stepQuestCycle(quest) end
+			targetMobName = "Mastery [" .. tostring(Config.SelectedMasteryType) .. "] " .. tostring(quest.Mob)
+			mobs = scanMobsForQuest(quest, root.Position)
+			if #mobs == 0 then mobs = scanMobsAroundPosition(root.Position, tonumber(Config.MasteryScanRadius) or 700) end
+		else
+			stepQuestCycle(quest)
+			targetMobName = string.format("%s [Lv%d-%d | %s]", quest.Mob, quest.LvMin, quest.LvMax, quest.Npc)
+			mobs = scanMobsForQuest(quest, root.Position)
+		end
+
+		State.CurrentMobs = mobs
+
+		local now = os.clock()
+		if State.HoldSpotPos and (now - State.GroupClearedAt) < Config.PostClearHoldSec then
+			cancelTween()
+			State.Status = string.format("Chờ cụm | %s (%d)", targetMobName, #mobs)
+			executeCombatAndGunAura(char, root, mobs, false)
+			continue
+		end
+
+		local zoneHoldRad = isSky and (tonumber(Config.SkyZoneHoldRadius) or 1350) or Config.ZoneHoldRadius
+		local mobLockRad = isSky and (tonumber(Config.SkyMobLockRadius) or 950) or 300
+		local mobAnchor = (#mobs > 0 and isMobAliveValid(mobs[1])) and mobs[1].RootPart.Position or fallbackZonePos
+		local distToZone = (root.Position - fallbackZonePos).Magnitude
+		local distToMobAnchor = (root.Position - mobAnchor).Magnitude
+
+		if checkAndRecoverFreeze(root, mobs, fallbackZonePos, isSky) then continue end
+
+		local hasValidMobTarget = (#mobs > 0 and isMobAliveValid(mobs[1]))
+		if hasValidMobTarget and (distToZone <= zoneHoldRad or distToMobAnchor <= mobLockRad) then
+			updateBringGroup(mobs, root.Position)
+			local spot = State.BringSpot or mobAnchor
+			local hoverCF = CFrame.new(spot + Vector3.new(0, Config.FarmHeight, 0))
+			if (root.Position - hoverCF.Position).Magnitude > Config.ArrivalDist then
+				State.Status = string.format("Tiến vào bãi%s: %s (%d)", isSky and " [Trời]" or "", targetMobName, #mobs)
+				tweenTo(hoverCF, false, getIslandTweenSpeed())
+			else
+				cancelTween()
+				local lockedCount = math.min(#State.BringLockedModels, Config.BringMaxMobs)
+				State.Status = string.format("Đánh%s | Gom %d/%d | %s", isSky and " [Trời]" or "", lockedCount, Config.BringMaxMobs, targetMobName)
+				executeCombatAndGunAura(char, root, mobs, false)
+			end
+		else
+			resetFarmLock(true)
+			local travelGoal = hasValidMobTarget and (mobs[1].RootPart.Position + Vector3.new(0, Config.FarmHeight + 4, 0)) or (fallbackZonePos + Vector3.new(0, Config.FarmHeight + 4, 0))
+			State.Status = string.format("Bay tới bãi%s: %s", isSky and " [Trời]" or "", targetMobName)
+			tweenTo(CFrame.new(travelGoal), false, getIslandTweenSpeed())
+		end
+	end
+end)
+
+-- GIAO DIỆN 5 TAB
+local function buildUI()
+	local pGui = LocalPlayer:WaitForChild("PlayerGui")
+	local guiName = "Sea1Sea2AbsoluteScaleUI"
+	if pGui:FindFirstChild(guiName) then pGui[guiName]:Destroy() end
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = guiName
+	sg.ResetOnSpawn = false
+	sg.DisplayOrder = 999999
+	sg.Parent = pGui
+
+	local panel = Instance.new("Frame")
+	panel.Size = UDim2.new(0, 326, 0, 480)
+	panel.Position = UDim2.new(0.02, 0, 0.06, 0)
+	panel.BackgroundColor3 = Color3.fromRGB(17, 20, 30)
+	panel.BorderSizePixel = 0
+	panel.Active = true
+	panel.Draggable = true
+	panel.Parent = sg
+	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 10)
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -40, 0, 22)
+	title.Position = UDim2.new(0, 10, 0, 4)
+	title.BackgroundTransparency = 1
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.TextColor3 = Color3.fromRGB(224, 240, 255)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 10
+	title.Text = "BLOX FRUITS | SEA 1 & 2 FULL EXPANDED"
+	title.Parent = panel
+
+	local minBtn = Instance.new("TextButton")
+	minBtn.Size = UDim2.new(0, 26, 0, 20)
+	minBtn.Position = UDim2.new(1, -32, 0, 5)
+	minBtn.BackgroundColor3 = Color3.fromRGB(45, 50, 70)
+	minBtn.BorderSizePixel = 0
+	minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	minBtn.Font = Enum.Font.GothamBold
+	minBtn.TextSize = 13
+	minBtn.Text = "-"
+	minBtn.Parent = panel
+	Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 6)
+
+	local menuBar = Instance.new("Frame")
+	menuBar.Size = UDim2.new(1, -12, 0, 26)
+	menuBar.Position = UDim2.new(0, 6, 0, 28)
+	menuBar.BackgroundColor3 = Color3.fromRGB(12, 14, 22)
+	menuBar.BorderSizePixel = 0
+	menuBar.Parent = panel
+	Instance.new("UICorner", menuBar).CornerRadius = UDim.new(0, 7)
+
+	local tabNames = { "1.Farm", "2.Sea2/Raid", "3.Tộc/Kiếm", "4.Biển/Fruit", "5.NL/Võ/Code" }
+	local tabs = {}
+	for i, txt in ipairs(tabNames) do
+		local w = 1 / #tabNames
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(w, -2, 1, -4)
+		b.Position = UDim2.new((i - 1) * w, 1, 0, 2)
+		b.BorderSizePixel = 0
+		b.TextColor3 = Color3.fromRGB(255, 255, 255)
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 8
+		b.Text = txt
+		b.Parent = menuBar
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+		tabs[i] = b
+	end
+
+	local body = Instance.new("Frame")
+	body.Size = UDim2.new(1, -12, 1, -60)
+	body.Position = UDim2.new(0, 6, 0, 58)
+	body.BackgroundTransparency = 1
+	body.Parent = panel
+
+	local pages = {}
+	for i = 1, 5 do
+		local p = Instance.new("Frame")
+		p.Size = UDim2.new(1, 0, 0, 232)
+		p.Position = UDim2.new(0, 0, 0, 0)
+		p.BackgroundTransparency = 1
+		p.Visible = (i == 1)
+		p.Parent = body
+		pages[i] = p
+	end
+	local p1, p2, p3, p4, p5 = pages[1], pages[2], pages[3], pages[4], pages[5]
+
+	local function mkBtn(parent, txt, x, y, w, h, col)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(w, 0, 0, h)
+		b.Position = UDim2.new(x, 0, 0, y)
+		b.BackgroundColor3 = col
+		b.BorderSizePixel = 0
+		b.TextColor3 = Color3.fromRGB(255, 255, 255)
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 8.5
+		b.TextWrapped = true
+		b.Text = txt
+		b.Parent = parent
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+		return b
+	end
+
+	local function mkSec(parent, txt, y)
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.new(1, 0, 0, 14)
+		l.Position = UDim2.new(0, 0, 0, y)
+		l.BackgroundTransparency = 1
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.TextColor3 = Color3.fromRGB(145, 185, 235)
+		l.Font = Enum.Font.GothamBold
+		l.TextSize = 8.5
+		l.Text = txt
+		l.Parent = parent
+	end
+
+	mkSec(p1, "AUTO FARM, QUEST & TĂNG FPS GIẢM LAG", 0)
+	local toggleBtn = mkBtn(p1, "AUTO FARM: OFF", 0, 15, 0.33, 26, Color3.fromRGB(50, 110, 220))
+	local questBtn = mkBtn(p1, "Quest Xa: ON", 0.345, 15, 0.31, 26, Color3.fromRGB(36, 145, 85))
+	local boostFpsBtn = mkBtn(p1, "Tăng FPS: OFF", 0.67, 15, 0.33, 26, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p1, "HYPER FAST ATTACK & ATTACK AURA NHỊP SIÊU DÀY", 45)
+	local speedBtn = mkBtn(p1, "Fast Attack: 0.004s", 0, 60, 0.485, 26, Color3.fromRGB(28, 155, 215))
+	local idleAuraBtn = mkBtn(p1, "Aura Nghỉ: ON", 0.515, 60, 0.485, 26, Color3.fromRGB(142, 68, 173))
+	local gunAuraBtn = mkBtn(p1, "Gun Aura (280): ON", 0, 90, 0.485, 26, Color3.fromRGB(192, 57, 43))
+	local dragonStormBtn = mkBtn(p1, "Dragon Storm Spam: ON", 0.515, 90, 0.485, 26, Color3.fromRGB(211, 84, 0))
+
+	mkSec(p1, "ĐẢO SEA 1 / SEA 2 (1.18) & RƯƠNG AC", 120)
+	local islandPickBtn = mkBtn(p1, "Đảo: " .. getSelectedIslandTarget().Name, 0, 135, 0.56, 26, Color3.fromRGB(52, 64, 96))
+	local tpToggleBtn = mkBtn(p1, "TP ĐẢO: OFF", 0.58, 135, 0.42, 26, Color3.fromRGB(65, 72, 98))
+	local chestBtn = mkBtn(p1, "Nhặt Rương AC: OFF", 0, 165, 0.485, 26, Color3.fromRGB(65, 72, 98))
+	local saberQuestBtn = mkBtn(p1, "Saber Quest: OFF", 0.515, 165, 0.485, 26, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p2, "QUEST SEA 2, BARTILO (850+) & SEA 3", 0)
+	local sea2QuestBtn = mkBtn(p2, "Quest Sea 2: OFF", 0, 15, 0.32, 26, Color3.fromRGB(65, 72, 98))
+	local bartiloBtn = mkBtn(p2, "Bartilo 850+: OFF", 0.34, 15, 0.32, 26, Color3.fromRGB(65, 72, 98))
+	local sea3QuestBtn = mkBtn(p2, "Quest Sea 3: OFF", 0.68, 15, 0.32, 26, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p2, "ĐÁNH NHÀ MÁY SEA 2 & AUTO RAID (1100+)", 44)
+	local factoryBtn = mkBtn(p2, "Đánh Nhà Máy: OFF", 0, 59, 0.485, 26, Color3.fromRGB(65, 72, 98))
+	local chipPickBtn = mkBtn(p2, "Chip: " .. Config.SelectedChipName, 0.515, 59, 0.485, 26, Color3.fromRGB(52, 64, 96))
+	local buyChipBtn = mkBtn(p2, "Auto Mua Chip: OFF", 0, 88, 0.485, 26, Color3.fromRGB(65, 72, 98))
+	local autoRaidBtn = mkBtn(p2, "Auto Raid 5 Đảo: OFF", 0.515, 88, 0.485, 26, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p3, "KIẾM HUYỀN THOẠI & TAM KIẾM", 0)
+	local legSwordBtn = mkBtn(p3, "Kiếm HT / NPC: OFF", 0, 15, 0.485, 28, Color3.fromRGB(65, 72, 98))
+	local ttkBtn = mkBtn(p3, "Nâng Tam Kiếm: OFF", 0.515, 15, 0.485, 28, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p3, "TỘC V2 (3 HOA), TỘC V3, LAW & KEY RÂU ĐEN", 48)
+	local raceV2Btn = mkBtn(p3, "Tộc V2 (3 Hoa): OFF", 0, 63, 0.485, 28, Color3.fromRGB(65, 72, 98))
+	local raceV3Btn = mkBtn(p3, "Tộc V3: OFF", 0.515, 63, 0.485, 28, Color3.fromRGB(65, 72, 98))
+	local lawRaidBtn = mkBtn(p3, "Law Raid: OFF", 0, 95, 0.485, 28, Color3.fromRGB(65, 72, 98))
+	local bbKeyBtn = mkBtn(p3, "Key Râu Đen: OFF", 0.515, 95, 0.485, 28, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p4, "THUYỀN SUPER AC (150-500) & SEA BEAST", 0)
+	local boatPickBtn = mkBtn(p4, "Thuyền: " .. Config.SelectedBoatName, 0, 15, 0.485, 26, Color3.fromRGB(52, 64, 96))
+	local boatSpeedBtn = mkBtn(p4, "Speed AC: " .. tostring(Config.BoatSpeed), 0.515, 15, 0.485, 26, Color3.fromRGB(36, 130, 195))
+	local seaBeastBtn = mkBtn(p4, "Sea Beast / Cá: OFF", 0, 45, 1.0, 28, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p4, "FRUIT ESP, BAY FRUIT, LƯU KHO & RANDOM", 78)
+	local fruitEspBtn = mkBtn(p4, "Fruit ESP: ON", 0, 93, 0.485, 26, Color3.fromRGB(155, 89, 182))
+	local tpFruitBtn = mkBtn(p4, "Bay Fruit Spawn: OFF", 0.515, 93, 0.485, 26, Color3.fromRGB(65, 72, 98))
+	local storeFruitBtn = mkBtn(p4, "Lưu Kho Fruit: ON", 0, 123, 0.485, 26, Color3.fromRGB(36, 145, 85))
+	local randomFruitBtn = mkBtn(p4, "Random Fruit: OFF", 0.515, 123, 0.485, 26, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p5, "NGUYÊN LIỆU & MASTERY", 0)
+	local matPickBtn = mkBtn(p5, "NL: " .. getSelectedMaterialEntry().Key, 0, 14, 0.54, 24, Color3.fromRGB(52, 64, 96))
+	local matFarmBtn = mkBtn(p5, "Farm NL: OFF", 0.55, 14, 0.22, 24, Color3.fromRGB(65, 72, 98))
+	local masteryFarmBtn = mkBtn(p5, "Mast: OFF", 0.78, 14, 0.22, 24, Color3.fromRGB(65, 72, 98))
+	local masteryTypeBtn = mkBtn(p5, "Loại Mastery: Súng (Gun)", 0, 41, 0.485, 24, Color3.fromRGB(58, 66, 95))
+	local meleeV2PickBtn = mkBtn(p5, "Võ V2: Death Step", 0.515, 41, 0.485, 24, Color3.fromRGB(58, 66, 95))
+
+	mkSec(p5, "VÕ V2, MUA VÕ NO TP & STAT", 68)
+	local meleeV2Btn = mkBtn(p5, "Cày Võ V2: OFF", 0, 82, 0.32, 24, Color3.fromRGB(65, 72, 98))
+	local meleePickBtn = mkBtn(p5, "Võ: Hắc Cước", 0.34, 82, 0.34, 24, Color3.fromRGB(58, 66, 95))
+	local buyNowNoTpBtn = mkBtn(p5, "Mua NoTP", 0.70, 82, 0.30, 24, Color3.fromRGB(168, 96, 26))
+
+	local statTypeBtn = mkBtn(p5, "Stat: Năng lượng", 0, 109, 0.44, 24, Color3.fromRGB(58, 66, 95))
+	local statPtsBox = Instance.new("TextBox")
+	statPtsBox.Size = UDim2.new(0.22, 0, 0, 24)
+	statPtsBox.Position = UDim2.new(0.46, 0, 0, 109)
+	statPtsBox.BackgroundColor3 = Color3.fromRGB(26, 30, 45)
+	statPtsBox.BorderSizePixel = 0
+	statPtsBox.TextColor3 = Color3.fromRGB(255, 245, 160)
+	statPtsBox.Font = Enum.Font.GothamBold
+	statPtsBox.TextSize = 9
+	statPtsBox.Text = tostring(Config.StatPointsPerUpgrade)
+	statPtsBox.Parent = p5
+	Instance.new("UICorner", statPtsBox).CornerRadius = UDim.new(0, 6)
+	local autoStatBtn = mkBtn(p5, "AutoStat: OFF", 0.70, 109, 0.30, 24, Color3.fromRGB(65, 72, 98))
+
+	mkSec(p5, "CODE", 136)
+	local codeInput = Instance.new("TextBox")
+	codeInput.Size = UDim2.new(0.66, 0, 0, 22)
+	codeInput.Position = UDim2.new(0, 0, 0, 150)
+	codeInput.BackgroundColor3 = Color3.fromRGB(26, 30, 45)
+	codeInput.BorderSizePixel = 0
+	codeInput.TextColor3 = Color3.fromRGB(185, 255, 215)
+	codeInput.Font = Enum.Font.Code
+	codeInput.TextSize = 8.5
+	codeInput.PlaceholderText = "code hoặc code1, code2, code3"
+	codeInput.Parent = p5
+	Instance.new("UICorner", codeInput).CornerRadius = UDim.new(0, 6)
+	local allCodeBtn = mkBtn(p5, "Tất cả Code", 0.68, 150, 0.32, 22, Color3.fromRGB(145, 78, 28))
+	local b1Btn = mkBtn(p5, "Nhập 1", 0, 175, 0.32, 22, Color3.fromRGB(52, 92, 165))
+	local b2Btn = mkBtn(p5, "Nhập 2", 0.34, 175, 0.32, 22, Color3.fromRGB(52, 92, 165))
+	local b3Btn = mkBtn(p5, "Nhập 3", 0.68, 175, 0.32, 22, Color3.fromRGB(52, 92, 165))
+	local expBtn = mkBtn(p5, "Code x2 EXP", 0, 200, 0.485, 22, Color3.fromRGB(36, 138, 92))
+	local resetStatBtn = mkBtn(p5, "Code Reset Stat", 0.515, 200, 0.485, 22, Color3.fromRGB(165, 56, 78))
+
+	local statusBox = Instance.new("TextLabel")
+	statusBox.Size = UDim2.new(1, 0, 0, 178)
+	statusBox.Position = UDim2.new(0, 0, 0, 236)
+	statusBox.BackgroundColor3 = Color3.fromRGB(12, 14, 21)
+	statusBox.BorderSizePixel = 0
+	statusBox.TextWrapped = true
+	statusBox.TextXAlignment = Enum.TextXAlignment.Left
+	statusBox.TextYAlignment = Enum.TextYAlignment.Top
+	statusBox.TextColor3 = Color3.fromRGB(165, 225, 255)
+	statusBox.Font = Enum.Font.Code
+	statusBox.TextSize = 8.5
+	statusBox.Text = "TT: OFF"
+	statusBox.Parent = body
+	Instance.new("UICorner", statusBox).CornerRadius = UDim.new(0, 6)
+
+	local function setTab(idx)
+		for i = 1, 5 do
+			pages[i].Visible = (i == idx)
+			tabs[i].BackgroundColor3 = (i == idx) and Color3.fromRGB(50, 110, 220) or Color3.fromRGB(32, 37, 54)
+		end
+	end
+	setTab(1)
+	for i = 1, 5 do tabs[i].MouseButton1Click:Connect(function() setTab(i) end) end
+
+	boostFpsBtn.MouseButton1Click:Connect(function()
+		applyBoostFps(not Config.BoostFpsEnabled)
+		boostFpsBtn.Text = Config.BoostFpsEnabled and "Tăng FPS: ON" or "Tăng FPS: OFF"
+		boostFpsBtn.BackgroundColor3 = Config.BoostFpsEnabled and Color3.fromRGB(38, 170, 92) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	onTpIslandStateChanged = function(isOn)
+		if tpToggleBtn and tpToggleBtn.Parent then
+			tpToggleBtn.Text = isOn and "TP ĐẢO: ON" or "TP ĐẢO: OFF"
+			tpToggleBtn.BackgroundColor3 = isOn and Color3.fromRGB(36, 145, 92) or Color3.fromRGB(65, 72, 98)
+		end
+	end
+
+	islandPickBtn.MouseButton1Click:Connect(function()
+		if isSea2World() then
+			Config.SelectedSea2IslandIdx = (Config.SelectedSea2IslandIdx % #Config.Sea2Islands) + 1
+		else
+			Config.SelectedSea1IslandIdx = (Config.SelectedSea1IslandIdx % #Config.Sea1Islands) + 1
+		end
+		islandPickBtn.Text = "Đảo: " .. getSelectedIslandTarget().Name
+		if State.TpIslandEnabled then
+			local isl = getSelectedIslandTarget()
+			tweenTo(CFrame.new(isl.Pos + Vector3.new(0, 8, 0)), true, getIslandTweenSpeed(Config.Sea1IslandTweenSpeed))
+		end
+	end)
+
+	tpToggleBtn.MouseButton1Click:Connect(function() setTpIslandEnabled(not State.TpIslandEnabled, "Đã tắt TP Đảo") end)
+
+	chestBtn.MouseButton1Click:Connect(function()
+		Config.AutoChest = not Config.AutoChest
+		State.CachedChestPart = nil
+		if not Config.AutoChest then cancelTween() end
+		chestBtn.Text = Config.AutoChest and "Nhặt Rương AC: ON" or "Nhặt Rương AC: OFF"
+		chestBtn.BackgroundColor3 = Config.AutoChest and Color3.fromRGB(36, 145, 92) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	saberQuestBtn.MouseButton1Click:Connect(function()
+		Config.AutoSaberQuest = not Config.AutoSaberQuest
+		if not Config.AutoSaberQuest then State.IsRunningSpecialQuest = false; cancelTween() end
+		saberQuestBtn.Text = Config.AutoSaberQuest and "Saber Quest: ON" or "Saber Quest: OFF"
+		saberQuestBtn.BackgroundColor3 = Config.AutoSaberQuest and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	bartiloBtn.MouseButton1Click:Connect(function()
+		Config.AutoBartiloQuest = not Config.AutoBartiloQuest
+		bartiloBtn.Text = Config.AutoBartiloQuest and "Bartilo 850+: ON" or "Bartilo 850+: OFF"
+		bartiloBtn.BackgroundColor3 = Config.AutoBartiloQuest and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	sea2QuestBtn.MouseButton1Click:Connect(function()
+		Config.AutoSea2Quest = not Config.AutoSea2Quest
+		sea2QuestBtn.Text = Config.AutoSea2Quest and "Quest Sea 2: ON" or "Quest Sea 2: OFF"
+		sea2QuestBtn.BackgroundColor3 = Config.AutoSea2Quest and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	sea3QuestBtn.MouseButton1Click:Connect(function()
+		Config.AutoSea3Quest = not Config.AutoSea3Quest
+		sea3QuestBtn.Text = Config.AutoSea3Quest and "Quest Sea 3: ON" or "Quest Sea 3: OFF"
+		sea3QuestBtn.BackgroundColor3 = Config.AutoSea3Quest and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	factoryBtn.MouseButton1Click:Connect(function()
+		Config.AutoFactory = not Config.AutoFactory
+		if not Config.AutoFactory then State.IsRunningSpecialQuest = false; cancelTween() end
+		factoryBtn.Text = Config.AutoFactory and "Đánh Nhà Máy: ON" or "Đánh Nhà Máy: OFF"
+		factoryBtn.BackgroundColor3 = Config.AutoFactory and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	local chipIdx = 1
+	chipPickBtn.MouseButton1Click:Connect(function()
+		chipIdx = (chipIdx % #Config.ChipOptions) + 1
+		Config.SelectedChipName = Config.ChipOptions[chipIdx]
+		chipPickBtn.Text = "Chip: " .. Config.SelectedChipName
+	end)
+
+	buyChipBtn.MouseButton1Click:Connect(function()
+		Config.AutoBuyChip = not Config.AutoBuyChip
+		buyChipBtn.Text = Config.AutoBuyChip and "Auto Mua Chip: ON" or "Auto Mua Chip: OFF"
+		buyChipBtn.BackgroundColor3 = Config.AutoBuyChip and Color3.fromRGB(168, 96, 26) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	autoRaidBtn.MouseButton1Click:Connect(function()
+		Config.AutoRaid = not Config.AutoRaid
+		if not Config.AutoRaid then State.IsRunningSpecialQuest = false; cancelTween() end
+		autoRaidBtn.Text = Config.AutoRaid and "Auto Raid 5 Đảo: ON" or "Auto Raid 5 Đảo: OFF"
+		autoRaidBtn.BackgroundColor3 = Config.AutoRaid and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	legSwordBtn.MouseButton1Click:Connect(function()
+		Config.AutoLegendarySword = not Config.AutoLegendarySword
+		legSwordBtn.Text = Config.AutoLegendarySword and "Kiếm HT / NPC: ON" or "Kiếm HT / NPC: OFF"
+		legSwordBtn.BackgroundColor3 = Config.AutoLegendarySword and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	ttkBtn.MouseButton1Click:Connect(function()
+		Config.AutoTrueTripleKatana = not Config.AutoTrueTripleKatana
+		ttkBtn.Text = Config.AutoTrueTripleKatana and "Nâng Tam Kiếm: ON" or "Nâng Tam Kiếm: OFF"
+		ttkBtn.BackgroundColor3 = Config.AutoTrueTripleKatana and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	raceV2Btn.MouseButton1Click:Connect(function()
+		Config.AutoRaceV2 = not Config.AutoRaceV2
+		raceV2Btn.Text = Config.AutoRaceV2 and "Tộc V2 (3 Hoa): ON" or "Tộc V2 (3 Hoa): OFF"
+		raceV2Btn.BackgroundColor3 = Config.AutoRaceV2 and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	raceV3Btn.MouseButton1Click:Connect(function()
+		Config.AutoRaceV3 = not Config.AutoRaceV3
+		raceV3Btn.Text = Config.AutoRaceV3 and "Tộc V3: ON" or "Tộc V3: OFF"
+		raceV3Btn.BackgroundColor3 = Config.AutoRaceV3 and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	lawRaidBtn.MouseButton1Click:Connect(function()
+		Config.AutoLawRaid = not Config.AutoLawRaid
+		lawRaidBtn.Text = Config.AutoLawRaid and "Law Raid: ON" or "Law Raid: OFF"
+		lawRaidBtn.BackgroundColor3 = Config.AutoLawRaid and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	bbKeyBtn.MouseButton1Click:Connect(function()
+		Config.AutoBlackbeardKey = not Config.AutoBlackbeardKey
+		bbKeyBtn.Text = Config.AutoBlackbeardKey and "Key Râu Đen: ON" or "Key Râu Đen: OFF"
+		bbKeyBtn.BackgroundColor3 = Config.AutoBlackbeardKey and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	local boatIdx, speedIdx = 1, 1
+	boatPickBtn.MouseButton1Click:Connect(function()
+		boatIdx = (boatIdx % #Config.BoatOptions) + 1
+		Config.SelectedBoatName = Config.BoatOptions[boatIdx]
+		boatPickBtn.Text = "Thuyền: " .. Config.SelectedBoatName
+		if Config.AutoBuyBoat then
+			resolveRemotes()
+			if CommF then pcall(function() CommF:InvokeServer("BuyBoat", Config.SelectedBoatName) end) end
+		end
+	end)
+
+	boatSpeedBtn.MouseButton1Click:Connect(function()
+		speedIdx = (speedIdx % #Config.BoatSpeedOptions) + 1
+		Config.BoatSpeed = Config.BoatSpeedOptions[speedIdx]
+		boatSpeedBtn.Text = "Speed AC: " .. tostring(Config.BoatSpeed)
+	end)
+
+	seaBeastBtn.MouseButton1Click:Connect(function()
+		Config.AutoSeaBeast = not Config.AutoSeaBeast
+		if not Config.AutoSeaBeast then State.IsRunningSpecialQuest = false; cancelTween() end
+		seaBeastBtn.Text = Config.AutoSeaBeast and "Sea Beast / Cá: ON" or "Sea Beast / Cá: OFF"
+		seaBeastBtn.BackgroundColor3 = Config.AutoSeaBeast and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	fruitEspBtn.MouseButton1Click:Connect(function()
+		Config.FruitEspEnabled = not Config.FruitEspEnabled
+		fruitEspBtn.Text = Config.FruitEspEnabled and "Fruit ESP: ON" or "Fruit ESP: OFF"
+		fruitEspBtn.BackgroundColor3 = Config.FruitEspEnabled and Color3.fromRGB(155, 89, 182) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	tpFruitBtn.MouseButton1Click:Connect(function()
+		Config.AutoTpFruitSpawn = not Config.AutoTpFruitSpawn
+		tpFruitBtn.Text = Config.AutoTpFruitSpawn and "Bay Fruit Spawn: ON" or "Bay Fruit Spawn: OFF"
+		tpFruitBtn.BackgroundColor3 = Config.AutoTpFruitSpawn and Color3.fromRGB(36, 145, 92) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	storeFruitBtn.MouseButton1Click:Connect(function()
+		Config.AutoStoreFruit = not Config.AutoStoreFruit
+		storeFruitBtn.Text = Config.AutoStoreFruit and "Lưu Kho Fruit: ON" or "Lưu Kho Fruit: OFF"
+		storeFruitBtn.BackgroundColor3 = Config.AutoStoreFruit and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	randomFruitBtn.MouseButton1Click:Connect(function()
+		Config.AutoRandomFruit = not Config.AutoRandomFruit
+		randomFruitBtn.Text = Config.AutoRandomFruit and "Random Fruit: ON" or "Random Fruit: OFF"
+		randomFruitBtn.BackgroundColor3 = Config.AutoRandomFruit and Color3.fromRGB(155, 89, 182) or Color3.fromRGB(65, 72, 98)
+		if Config.AutoRandomFruit then State.LastRandomFruitAt = 0 end
+	end)
+
+	local matIdx, mastIdx, mv2Idx, mIdx, sIdx, spIdx = 1, 1, 1, 1, 1, 1
+	matPickBtn.MouseButton1Click:Connect(function()
+		matIdx = (matIdx % #Config.MaterialCatalog) + 1
+		Config.SelectedMaterialKey = Config.MaterialCatalog[matIdx].Key
+		matPickBtn.Text = "NL: " .. Config.SelectedMaterialKey
+	end)
+
+	matFarmBtn.MouseButton1Click:Connect(function()
+		Config.AutoMaterialFarm = not Config.AutoMaterialFarm
+		matFarmBtn.Text = Config.AutoMaterialFarm and "Farm NL: ON" or "Farm NL: OFF"
+		matFarmBtn.BackgroundColor3 = Config.AutoMaterialFarm and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	masteryTypeBtn.MouseButton1Click:Connect(function()
+		mastIdx = (mastIdx % #MasteryTypeOptions) + 1
+		Config.SelectedMasteryType = MasteryTypeOptions[mastIdx].Key
+		masteryTypeBtn.Text = "Loại Mastery: " .. MasteryTypeOptions[mastIdx].Label
+	end)
+
+	masteryFarmBtn.MouseButton1Click:Connect(function()
+		Config.AutoMasteryFarm = not Config.AutoMasteryFarm
+		masteryFarmBtn.Text = Config.AutoMasteryFarm and "Mast: ON" or "Mast: OFF"
+		masteryFarmBtn.BackgroundColor3 = Config.AutoMasteryFarm and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	meleeV2PickBtn.MouseButton1Click:Connect(function()
+		mv2Idx = (mv2Idx % #MeleeV2Options) + 1
+		Config.SelectedMeleeV2 = MeleeV2Options[mv2Idx].Key
+		meleeV2PickBtn.Text = "Võ V2: " .. MeleeV2Options[mv2Idx].Key
+	end)
+
+	meleeV2Btn.MouseButton1Click:Connect(function()
+		Config.AutoMeleeV2 = not Config.AutoMeleeV2
+		meleeV2Btn.Text = Config.AutoMeleeV2 and "Cày Võ V2: ON" or "Cày Võ V2: OFF"
+		meleeV2Btn.BackgroundColor3 = Config.AutoMeleeV2 and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	meleePickBtn.MouseButton1Click:Connect(function()
+		mIdx = (mIdx % #MeleeSelectOptions) + 1
+		Config.SelectedMeleeKey = MeleeSelectOptions[mIdx].Key
+		meleePickBtn.Text = "Võ: " .. MeleeSelectOptions[mIdx].ShortName
+	end)
+
+	buyNowNoTpBtn.MouseButton1Click:Connect(function()
+		if State.IsBuyingMelee then return end
+		buyNowNoTpBtn.Text = "Mua..."
+		task.spawn(function()
+			executeAutoBuyMelee(true)
+			if buyNowNoTpBtn and buyNowNoTpBtn.Parent then buyNowNoTpBtn.Text = "Mua NoTP" end
+		end)
+	end)
+
+	statTypeBtn.MouseButton1Click:Connect(function()
+		sIdx = (sIdx % #StatOptions) + 1
+		Config.SelectedStat = StatOptions[sIdx].Key
+		statTypeBtn.Text = "Stat: " .. StatOptions[sIdx].Label
+	end)
+
+	local function applyStatPointsFromBox()
+		local clamped = math.clamp(math.floor(tonumber(statPtsBox.Text) or 1), 1, 999)
+		Config.StatPointsPerUpgrade = clamped
+		statPtsBox.Text = tostring(clamped)
+	end
+	statPtsBox.FocusLost:Connect(applyStatPointsFromBox)
+
+	autoStatBtn.MouseButton1Click:Connect(function()
+		applyStatPointsFromBox()
+		Config.AutoStat = not Config.AutoStat
+		autoStatBtn.Text = Config.AutoStat and "AutoStat: ON" or "AutoStat: OFF"
+		autoStatBtn.BackgroundColor3 = Config.AutoStat and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	gunAuraBtn.MouseButton1Click:Connect(function()
+		Config.GunSpamAura = not Config.GunSpamAura
+		gunAuraBtn.Text = Config.GunSpamAura and "Gun Aura (280): ON" or "Gun Aura (280): OFF"
+		gunAuraBtn.BackgroundColor3 = Config.GunSpamAura and Color3.fromRGB(192, 57, 43) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	dragonStormBtn.MouseButton1Click:Connect(function()
+		Config.DragonStormSpam = not Config.DragonStormSpam
+		dragonStormBtn.Text = Config.DragonStormSpam and "Dragon Storm Spam: ON" or "Dragon Storm Spam: OFF"
+		dragonStormBtn.BackgroundColor3 = Config.DragonStormSpam and Color3.fromRGB(211, 84, 0) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	idleAuraBtn.MouseButton1Click:Connect(function()
+		Config.AuraWhenNotFarming = not Config.AuraWhenNotFarming
+		idleAuraBtn.Text = Config.AuraWhenNotFarming and "Aura Nghỉ: ON" or "Aura Nghỉ: OFF"
+		idleAuraBtn.BackgroundColor3 = Config.AuraWhenNotFarming and Color3.fromRGB(142, 68, 173) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	local speeds = {
+		{ Label = "0.004s", Delay = 0.004, Burst = 5 },
+		{ Label = "0.008s", Delay = 0.008, Burst = 4 },
+		{ Label = "0.014s", Delay = 0.014, Burst = 3 },
+	}
+	speedBtn.MouseButton1Click:Connect(function()
+		spIdx = (spIdx % #speeds) + 1
+		Config.FastAttackDelay = speeds[spIdx].Delay
+		Config.UltraAuraBurstCount = speeds[spIdx].Burst
+		speedBtn.Text = "Fast Attack: " .. speeds[spIdx].Label
+	end)
+
+	questBtn.MouseButton1Click:Connect(function()
+		Config.AutoQuest = not Config.AutoQuest
+		questBtn.Text = Config.AutoQuest and "Quest Xa: ON" or "Quest Xa: OFF"
+		questBtn.BackgroundColor3 = Config.AutoQuest and Color3.fromRGB(36, 145, 85) or Color3.fromRGB(65, 72, 98)
+	end)
+
+	toggleBtn.MouseButton1Click:Connect(function()
+		Config.AutoFarm = not Config.AutoFarm
+		toggleBtn.Text = Config.AutoFarm and "AUTO FARM: ON" or "AUTO FARM: OFF"
+		toggleBtn.BackgroundColor3 = Config.AutoFarm and Color3.fromRGB(38, 170, 92) or Color3.fromRGB(50, 110, 220)
+	end)
+
+	local function runRedeemButton(btn, labelText, listToRun)
+		if State.IsRedeeming then return end
+		btn.Text = "Đang nhập..."
+		redeemCodeListAsync(listToRun, function()
+			if btn and btn.Parent then btn.Text = labelText end
+		end)
+	end
+
+	b1Btn.MouseButton1Click:Connect(function() runRedeemButton(b1Btn, "Nhập 1", parseBatchCodes(codeInput.Text, 1)) end)
+	b2Btn.MouseButton1Click:Connect(function() runRedeemButton(b2Btn, "Nhập 2", parseBatchCodes(codeInput.Text, 2)) end)
+	b3Btn.MouseButton1Click:Connect(function() runRedeemButton(b3Btn, "Nhập 3", parseBatchCodes(codeInput.Text, 3)) end)
+	allCodeBtn.MouseButton1Click:Connect(function()
+		local typed = parseBatchCodes(codeInput.Text, nil)
+		runRedeemButton(allCodeBtn, "Tất cả Code", (#typed > 0) and typed or getAllCodesCombined())
+	end)
+	expBtn.MouseButton1Click:Connect(function() runRedeemButton(expBtn, "Code x2 EXP", Config.ExpCodes) end)
+	resetStatBtn.MouseButton1Click:Connect(function() runRedeemButton(resetStatBtn, "Code Reset Stat", Config.ResetStatCodes) end)
+
+	local collapsed = false
+	minBtn.MouseButton1Click:Connect(function()
+		collapsed = not collapsed
+		menuBar.Visible = not collapsed
+		body.Visible = not collapsed
+		minBtn.Text = collapsed and "+" or "-"
+		panel.Size = collapsed and UDim2.new(0, 326, 0, 30) or UDim2.new(0, 326, 0, 480)
+	end)
+
+	task.spawn(function()
+		while sg.Parent do
+			task.wait(0.22)
+			if not collapsed then
+				local q = getQuestForLevel(getLevel())
+				statusBox.Text = string.format(
+					" TT: %s\n Lv: %d | Beli: %d | Q: %d | Rương: %d\n Quest: %s (Lv%d-%d | %s)\n Sea2/NM/Raid: %s\n Biển/Thuyền: %s\n Fruit: %s | Code: %s",
+					State.Status,
+					getLevel(),
+					getBeli(),
+					State.QuestCount,
+					State.ChestCollectedCount,
+					q.Mob, q.LvMin, q.LvMax, q.Npc,
+					State.LastSea2FeatureMsg,
+					State.LastSeaBeastMsg,
+					State.LastFruitMsg,
+					State.LastCodeMsg
+				)
+			end
+		end
+	end)
+end
+
+buildUI()
